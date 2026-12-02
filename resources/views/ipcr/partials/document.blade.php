@@ -41,13 +41,13 @@
     <thead>
     <tr>
         @foreach (['Program / outcome' => '14%', 'Performance indicator' => '20%', 'Target' => '18%', 'Actual accomplishment' => '26%', 'Rating' => '7%', 'Remarks' => '15%'] as $head => $width)
-            <th style="width:{{ $width }}; border:1px solid #555; padding:4px; background:#e9efe9; text-align:center">{{ $head }}</th>
+            <th style="width:{{ $width }}; border:1px solid #555; padding:4px; background:#f0fdf4; text-align:center">{{ $head }}</th>
         @endforeach
     </tr>
     </thead>
     <tbody>
     @foreach ($ipcr->itemsBySection() as $section => $items)
-        <tr><td colspan="6" style="border:1px solid #555; padding:4px; background:#104D03; color:#fff; font-weight:bold">{{ \App\Models\Ipcr::SECTIONS[$section] }}</td></tr>
+        <tr><td colspan="6" style="border:1px solid #555; padding:4px; background:#14532d; color:#fff; font-weight:bold">{{ \App\Models\Ipcr::SECTIONS[$section] }}</td></tr>
         @foreach ($items as $item)
             <tr>
                 <td style="border:1px solid #555; padding:4px; vertical-align:top">{{ $item->program_outcome }}</td>
@@ -55,7 +55,7 @@
                 <td style="border:1px solid #555; padding:4px; vertical-align:top">{{ $item->target }}</td>
                 <td style="border:1px solid #555; padding:4px; vertical-align:top">{{ $item->actual_accomplishment }}</td>
                 <td style="border:1px solid #555; padding:4px; vertical-align:top; text-align:center">{{ $item->rating }}</td>
-                <td style="border:1px solid #555; padding:4px; vertical-align:top">{{ $item->remarks }}@if ($item->evidence_url)<div style="margin-top:4px; word-break:break-all">MOV: <a href="{{ $item->evidence_url }}">{{ $item->evidence_url }}</a></div>@endif</td>
+                <td style="border:1px solid #555; padding:4px; vertical-align:top">{{ $item->remarks }}</td>
             </tr>
         @endforeach
         @if (isset($ipcr->section_averages[$section]))
@@ -74,11 +74,15 @@
     </tbody>
 </table>
 
+<p style="font-size:9pt; margin:6px 0; word-break:break-all"><strong>MOV (Means of Verification):</strong> @if ($ipcr->mov_url)<a href="{{ $ipcr->mov_url }}">{{ $ipcr->mov_url }}</a>@else none provided @endif</p>
+@foreach ($ipcr->legacyMovLinks() as $legacyItem)
+    <p style="font-size:8pt; margin:2px 0; word-break:break-all">Earlier MOV for "{{ \Illuminate\Support\Str::limit($legacyItem->indicator, 60) }}": <a href="{{ $legacyItem->evidence_url }}">{{ $legacyItem->evidence_url }}</a></p>
+@endforeach
 @if ($ipcr->usesLegacyEmployeeDetails())
     <p style="font-size:8pt; color:#555">Employee details are from the current account; this record was submitted before they were saved with each IPCR.</p>
 @endif
 @if ($signoffs['vpaa'])
-    <p style="font-size:8pt">VPAA approval: {{ $signoffs['vpaa']->user?->name }} · {{ $signoffs['vpaa']->created_at->format('M j, Y') }}</p>
+    <p style="font-size:8pt">VPAA approval: @if ($vpaaSignature = \App\Services\Signatures::dataUri($signoffs['vpaa']->signature_path))<img src="{{ $vpaaSignature }}" alt="E-signature" style="height:24px; vertical-align:middle"> @endif{{ $signoffs['vpaa']->user?->name }} · {{ $signoffs['vpaa']->created_at->format('M j, Y') }}</p>
 @endif
 @if ($ipcr->rating_basis)
     <p style="font-size:8pt; color:#555; margin:4px 0">Final rating: {{ \App\Services\FinalRating::describeMethod($ipcr->rating_basis) }}</p>
@@ -89,7 +93,9 @@
         @foreach (\App\Models\IpcrTemplate::SIGNATORY_FIELDS as $key => $fallback)
             @php($review = $signoffs[$key])
             <td style="width:25%; padding:0 10px; text-align:center; vertical-align:bottom">
-                <div style="font-weight:bold; border-bottom:1px solid #28362B; padding-bottom:2px; min-height:14px">
+                @php($signature = \App\Services\Signatures::dataUri($review?->signature_path))
+                <div style="height:44px">@if ($signature)<img src="{{ $signature }}" alt="E-signature" style="max-height:42px; max-width:150px">@endif</div>
+                <div style="font-weight:bold; border-bottom:1px solid #1f2937; padding-bottom:2px; min-height:14px">
                     {{ $key === 'ratee' ? $ipcr->employeeName() : ($review?->user?->name ?? '') }}
                 </div>
                 <div>{{ $ipcr->template->signatory($key) }}</div>

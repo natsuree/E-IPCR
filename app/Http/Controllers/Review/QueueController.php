@@ -72,6 +72,7 @@ class QueueController extends Controller
         return view('review.review', [
             'ipcr' => $ipcr,
             'isHr' => $request->user()->role === Role::Hr,
+            'canRate' => in_array($request->user()->role, IpcrWorkflow::RATING_EDITORS, true),
             'preview' => FinalRating::compute($ipcr->items),
         ]);
     }

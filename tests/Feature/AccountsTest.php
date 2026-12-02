@@ -22,10 +22,10 @@ class AccountsTest extends TestCase
     {
         Notification::fake();
         $alex = User::where('email', 'alex.rivera@mmsu.test')->first();
-        $college = \App\Models\College::where('code', 'RO')->first();
+        $college = \App\Models\College::where('code', 'CCIS')->first();
 
         $this->actingAs($alex)->post(route('admin.users.store'), [
-            'name' => 'Paz Molina', 'email' => 'paz.molina@mmsu.test', 'role' => 'nonteaching', 'college_id' => $college->id, 'active' => '1',
+            'name' => 'Paz Molina', 'email' => 'paz.molina@mmsu.test', 'role' => 'teaching', 'college_id' => $college->id, 'active' => '1',
         ])->assertRedirect(route('admin.users.index'));
         auth()->logout();
 

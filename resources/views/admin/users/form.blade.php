@@ -42,7 +42,7 @@
                                 @endforeach
                             </select>
                             @error('role')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                            <div class="form-text">Teaching and Non-Teaching Employees get the matching IPCR template. Changing a Department Head or Dean/Director moves the review queue to whoever holds the role for that unit.</div>
+                            <div class="form-text">Teaching Employees get the Teaching IPCR template (E-IPCR covers teaching personnel only). Changing a Department Head or Dean/Director moves the review queue to whoever holds the role for that unit.</div>
                         </div>
                         <div class="col-md-6">
                             <label for="college_id" class="form-label fw-semibold">College / office</label>

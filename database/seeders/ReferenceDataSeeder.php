@@ -18,12 +18,28 @@ use Illuminate\Database\Seeder;
  */
 class ReferenceDataSeeder extends Seeder
 {
-    /** Starting units. The Administrator adds the rest under Colleges & Offices. */
+    /**
+     * MMSU's academic units and their departments, as listed on www.mmsu.edu.ph and each
+     * college's site (December 2026), plus HRMO for HR accounts. E-IPCR covers teaching
+     * personnel, so administrative offices are not listed. Names are cleaned ("Department of"
+     * dropped, spelling fixed); the Administrator can rename, add or deactivate units under
+     * Colleges & Offices. Existing units and departments are never changed by this list.
+     */
     public const UNITS = [
-        ['College of Engineering', 'COE', 'college', ['Computer Engineering', 'Civil Engineering', 'Electrical Engineering']],
-        ['College of Arts and Sciences', 'CAS', 'college', ['Mathematics', 'Biological Sciences']],
-        ['Records Office', 'RO', 'office', []],
-        ['Finance Office', 'FO', 'office', []],
+        ['College of Agriculture, Food and Sustainable Development', 'CAFSD', 'college', ['Agribusiness', 'Agricultural Sciences', 'Agricultural Technology', 'BSA-Dingras', 'Crop Management', 'Development Communication', 'Environmental Science', 'Food Technology', 'Forestry', 'Social Affairs in Rural Development']],
+        ['College of Aquatic Science and Applied Technology', 'CASAT', 'college', ['Fisheries', 'General Education', 'Marine Biology']],
+        ['College of Arts and Sciences', 'CAS', 'college', ['Biology', 'Chemistry', 'Communication', 'Filipino', 'Languages and Literature', 'Mathematics', 'Physical Education', 'Physical Sciences', 'Social Sciences', 'Sociology']],
+        ['College of Business, Economics and Accountancy', 'CBEA', 'college', ['Accountancy', 'Business Administration', 'Economics', 'Tourism and Hospitality Management']],
+        ['College of Computing and Information Sciences', 'CCIS', 'college', ['Computer Science', 'Information Technology']],
+        ['College of Engineering', 'COE', 'college', ['AE', 'Agricultural and Biosystems Engineering', 'Ceramics Engineering', 'Chemical Engineering', 'Civil Engineering', 'Computer Engineering', 'Electrical Engineering', 'Electronics Engineering', 'Mechanical Engineering']],
+        ['College of Health Sciences', 'CHS', 'college', ['Nursing', 'Pharmacy', 'Physical Therapy', 'Radiology Technology']],
+        ['College of Industrial Technology', 'CIT', 'college', ['Automotive Technology', 'BTTE', 'Industrial Education', 'Industrial Technology']],
+        ['College of Teacher Education', 'CTE', 'college', ['Early Childhood and Special Needs Education', 'ECEd Program', 'Elementary Education', 'Human Movements and Culture and the Arts Education', 'IULS Batac', 'IULS Laoag', 'NSTP', 'Secondary Education', 'TCP-ProfEd', 'Technical Vocational and Livelihood Education', 'Tertiary']],
+        ['College of Medicine', 'COM', 'college', ['Anatomy', 'Anesthesiology', 'Biochemistry and Molecular Biology', 'Dentistry', 'Family and Community', 'Internal Medicine', 'Legal Medicine', 'Medicine', 'Microbiology, Parasitology and Immunology', 'Neurology', 'Obstetrics and Gynecology', 'Ophthalmology', 'Otolaryngology', 'Pathology', 'Pharmacology', 'Physiology', 'Psychiatry', 'Radiology', 'Research and Epidemiology', 'Surgery']],
+        ['College of Law', 'COL', 'college', ['Laws']],
+        ['College of Dentistry', 'COD', 'college', ['Dentistry', 'Dental Medicine']],
+        ['College of Veterinary Medicine', 'CVM', 'college', ['Veterinary Basic Sciences', 'Veterinary Clinical Sciences', 'Veterinary Paraclinical']],
+        ['Graduate School', 'GS', 'college', ['Agricultural Engineering - GS', 'Agriculture - GS', 'Biology - GS', 'DIT', 'EdD (For Local Students)', 'EdD (For Foreign Students)', 'Guidance and Counseling', 'Health Care Management', 'Information Technology - GS', 'Language and Literature - GS', 'MAEd - GS', 'MAEd Child Development and Educational Leadership (CDEL)', 'MAEd Humanities, Arts, Language and Literature (HALL)', 'MAEd Science and Technology (S&T)', 'Management - GS', 'Mathematics - GS', 'MS Animal Science', 'MS Biology', 'Nursing - GS', 'Professional Science Masters - GS', 'Public Administration - GS', 'Rural Development - GS']],
         ['Human Resource Management Office', 'HRMO', 'office', []],
     ];
 
@@ -79,10 +95,7 @@ class ReferenceDataSeeder extends Seeder
             $teaching->changeLogs()->create(['description' => 'Published Version 1, the starting Teaching template.']);
         }
 
-        if (! IpcrTemplate::for($period->id, 'nonteaching')->exists()) {
-            $nonTeaching = $this->template($period, 'nonteaching', 'draft');
-            $nonTeaching->changeLogs()->create(['description' => 'Created Version 1 as an empty draft for HR to fill in.']);
-        }
+        // E-IPCR covers teaching personnel only, so no non-teaching template is created.
     }
 
     public static function template(RatingPeriod $period, string $type, string $status): IpcrTemplate

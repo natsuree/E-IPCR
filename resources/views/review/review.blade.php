@@ -3,7 +3,7 @@
 @section('heading', ($isHr ? 'HR Review · ' : 'Review IPCR · ').$ipcr->employeeName())
 @section('subtitle', $isHr
     ? 'Check the ratings, then give final approval or return the IPCR for correction.'
-    : 'Rate each indicator, then approve and forward, or return the IPCR for correction.')
+    : ($canRate ? 'Check the ratings (the employee\x27s self-rating can be changed), then approve and forward, or return the IPCR for correction.' : 'Check the IPCR, then approve and forward, or return it for correction.'))
 
 @section('actions')
     <x-status :status="$ipcr->status" class="fs-6" />
@@ -13,6 +13,8 @@
     <x-card title="Approval route">
         @include('ipcr.partials.timeline')
     </x-card>
+
+    @include('ipcr.partials.changes')
 
     @include('ipcr.partials.header')
 
@@ -25,7 +27,8 @@
             </div>
         @endif
 
-        @include('ipcr.partials.sections', ['mode' => 'review'])
+        @include('ipcr.partials.sections', ['mode' => 'review', 'canRate' => $canRate])
+        @include('ipcr.partials.mov')
 
         @if ($isHr)
             @include('ipcr.partials.final-rating', ['result' => $preview])
@@ -40,12 +43,13 @@
             @error('remarks')<div class="invalid-feedback">{{ $message }}</div>@enderror
             <p class="small text-secondary mt-2 mb-3">
                 @if ($isHr)
-                    <strong>Approve (final)</strong> completes the IPCR and computes the final rating. Every indicator needs a rating.
+                    <strong>Approve (final)</strong> completes the IPCR and computes the final rating from the ratings shown. If an indicator is not rated, return the IPCR.
                 @else
-                    <strong>Approve &amp; forward</strong> sends it to the next step. Every indicator needs a rating.
+                    <strong>Approve &amp; forward</strong> sends it to the next step.@if ($canRate) Every indicator needs a rating; a rating you change replaces the current one for everyone.@endif
                 @endif
                 <strong>Return for correction</strong> sends it back to {{ $ipcr->employeeName() }}; after resubmission it starts again at the Department Head.
             </p>
+            @include('ipcr.partials.signature-note', ['verb' => $isHr ? 'give final approval' : 'approve it'])
             <div class="d-flex flex-wrap gap-2 justify-content-end">
                 <a href="{{ route(auth()->user()->routePrefix().'.queue') }}" class="btn btn-outline-secondary">Back to queue</a>
                 <button type="submit" name="action" value="return" class="btn btn-outline-danger"><i class="bi bi-arrow-return-left"></i> Return for correction</button>

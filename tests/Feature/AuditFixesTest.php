@@ -111,13 +111,17 @@ class AuditFixesTest extends TestCase
         $this->actingAs($sofia)->put(route('employee.ipcrs.update', $draft), [
             'action' => 'add_target',
             'items' => [
-                $kept->id => ['actual_accomplishment' => 'Taught 18 units', 'evidence_url' => 'https://example.edu/kept'],
-                $dropped->id => ['actual_accomplishment' => 'Revised 3 syllabi', 'evidence_url' => 'https://example.edu/dropped'],
+                $kept->id => ['actual_accomplishment' => 'Taught 18 units'],
+                $dropped->id => ['actual_accomplishment' => 'Revised 3 syllabi'],
             ],
+            'mov_url' => 'https://drive.google.com/drive/folders/sofia',
             'new_target' => ['key' => (string) Str::uuid(), 'section' => 'support', 'indicator' => 'Mentors new faculty', 'target' => 'Mentors one new instructor'],
         ])->assertSessionHasNoErrors();
         $added = $draft->items()->whereNotNull('employee_target_key')->firstOrFail();
         $added->update(['actual_accomplishment' => 'Mentored Mia']);
+        // Older per-target links (from before one MOV link per IPCR) must survive the update too.
+        $kept->update(['evidence_url' => 'https://example.edu/kept']);
+        $dropped->update(['evidence_url' => 'https://example.edu/dropped']);
 
         // Version 2: one indicator removed, one reworded.
         $this->actingAs($mika)->post(route('hr.templates.store'), ['period' => $period->id, 'type' => 'teaching', 'copy_from' => $v1->id]);
@@ -131,6 +135,7 @@ class AuditFixesTest extends TestCase
 
         $draft->refresh()->load('items', 'retiredTargets');
         $this->assertSame($v2->id, $draft->ipcr_template_id);
+        $this->assertSame('https://drive.google.com/drive/folders/sofia', $draft->mov_url);
         $this->assertSame($v1->id, $submitted->fresh()->ipcr_template_id, 'A submitted IPCR keeps its version.');
         $kept->refresh();
         $this->assertFalse($kept->retired);
@@ -431,46 +436,168 @@ class AuditFixesTest extends TestCase
         // An invalid MOV link keeps the typed (unsaved) text in the form.
         $first = $ipcr->items->first();
         $this->actingAs($sofia)->from(route('employee.ipcrs.edit', $ipcr))->put(route('employee.ipcrs.update', $ipcr), [
-            'action' => 'save', 'items' => [$first->id => ['actual_accomplishment' => 'Unsaved typing', 'evidence_url' => 'not a link']],
-        ])->assertSessionHasErrors("items.{$first->id}.evidence_url")->assertSessionHasInput("items.{$first->id}.actual_accomplishment", 'Unsaved typing');
+            'action' => 'save', 'mov_url' => 'not a link', 'items' => [$first->id => ['actual_accomplishment' => 'Unsaved typing']],
+        ])->assertSessionHasErrors('mov_url')->assertSessionHasInput("items.{$first->id}.actual_accomplishment", 'Unsaved typing');
     }
 
-    // ------------------------------------------------------------------ MOV placement
+    // ------------------------------------------------------------------ MOV link and shared ratings (Dec 2026)
 
-    public function test_mov_link_sits_below_the_remarks_in_every_view(): void
+    public function test_one_mov_link_sits_below_the_additional_target_and_shows_everywhere(): void
     {
-        $remark = 'Remark-ABC-123';
-        $mov = 'https://example.edu/mov-123';
+        $mov = 'https://drive.google.com/drive/folders/nina-mov';
         $before = fn (string $html, string $a, string $b) => $this->assertTrue(
             ($pa = strpos($html, $a)) !== false && ($pb = strpos($html, $b)) !== false && $pa < $pb,
             "Expected \"{$a}\" before \"{$b}\"."
         );
 
-        // Employee form (returned IPCR, remarks from the reviewer).
         $nina = $this->user('Nina');
         $returned = $this->currentIpcr($nina);
-        $item = $returned->items()->first();
-        $item->update(['remarks' => $remark, 'evidence_url' => $mov, 'actual_accomplishment' => 'Accomplished-XYZ']);
-        $html = $this->actingAs($nina)->get(route('employee.ipcrs.edit', $returned))->getContent();
-        $before($html, 'id="actual-'.$item->id.'"', $remark);
-        $before($html, $remark, 'id="mov-'.$item->id.'"');
+        $this->actingAs($nina)->put(route('employee.ipcrs.update', $returned), ['action' => 'save', 'mov_url' => $mov])->assertSessionHasNoErrors();
+        $this->assertSame($mov, $returned->fresh()->mov_url);
+
+        $html = $this->actingAs($nina)->get(route('employee.ipcrs.edit', $returned))->assertOk()->getContent();
+        $this->assertSame(1, substr_count($html, 'name="mov_url"'), 'One MOV field for the whole IPCR.');
+        $this->assertStringNotContainsString('[evidence_url]', $html);
+        $before($html, 'Additional target', 'name="mov_url"');
+        $before($html, 'name="mov_url"', 'Signatories');
 
         foreach ([route('employee.ipcrs.show', $returned), route('employee.ipcrs.print', $returned)] as $url) {
-            $html = $this->actingAs($nina)->get($url)->assertOk()->getContent();
-            $before($html, 'Accomplished-XYZ', $remark);
-            $before($html, $remark, $mov);
+            $this->actingAs($nina)->get($url)->assertOk()->assertSee($mov);
         }
         $pdfHtml = view('ipcr.pdf', ['ipcr' => $returned->fresh()->load(['user.college', 'user.department', 'period', 'template', 'items', 'reviews.user']), 'seal' => null])->render();
-        $before($pdfHtml, 'Accomplished-XYZ', $remark);
-        $before($pdfHtml, $remark, 'MOV: <a href="'.$mov.'"');
+        $this->assertStringContainsString('MOV (Means of Verification):</strong> <a href="'.$mov.'"', $pdfHtml);
         $this->actingAs($nina)->get(route('employee.ipcrs.pdf', $returned))->assertOk()->assertHeader('content-type', 'application/pdf');
 
-        // Reviewer screen.
+        // An older record with per-target links keeps showing them.
         $diana = $this->currentIpcr($this->user('Diana'));
-        $reviewed = $diana->items()->first();
-        $reviewed->update(['remarks' => $remark, 'evidence_url' => $mov]);
+        $diana->items()->first()->update(['evidence_url' => 'https://example.edu/old-target-link']);
+        $this->actingAs($this->user('Daniel'))->get(route('depthead.review', $diana))->assertOk()
+            ->assertSee('Earlier per-target MOV links')->assertSee('https://example.edu/old-target-link');
+    }
+
+    public function test_reviewer_screen_has_no_per_target_remarks_but_keeps_decision_remarks(): void
+    {
+        $diana = $this->currentIpcr($this->user('Diana'));
+        $old = $diana->items()->first();
+        $old->update(['remarks' => 'Earlier item remark']);
+
         $html = $this->actingAs($this->user('Daniel'))->get(route('depthead.review', $diana))->assertOk()->getContent();
-        $before($html, 'id="remarks-'.$reviewed->id.'"', 'href="'.$mov.'"');
+        $this->assertStringNotContainsString('][remarks]', $html);
+        $this->assertStringContainsString('id="remarks" name="remarks"', $html);
+
+        // Approving without per-target remarks leaves the earlier remark in place.
+        $this->actingAs($this->user('Daniel'))->post(route('depthead.review.decide', $diana), [
+            'action' => 'approve', 'remarks' => 'Looks complete.',
+            'items' => $diana->items->mapWithKeys(fn ($i) => [$i->id => ['rating' => 4]])->all(),
+        ])->assertSessionHasNoErrors();
+        $this->assertSame('Earlier item remark', $old->fresh()->remarks);
+        $this->assertSame('Looks complete.', $diana->reviews()->reorder()->latest('id')->value('remarks'));
+    }
+
+    public function test_teaching_self_rating_is_shared_with_head_and_dean_changes(): void
+    {
+        $sofia = $this->user('Sofia');
+        $ipcr = $this->startAndFill($sofia);
+        [$a, $b, $c] = $ipcr->items()->get()->take(3)->values()->all();
+
+        // The teaching employee rates every target herself.
+        $this->actingAs($sofia)->put(route('employee.ipcrs.update', $ipcr), [
+            'action' => 'save', 'items' => $ipcr->items()->get()->mapWithKeys(fn ($i) => [$i->id => ['rating' => 5]])->all(),
+        ])->assertSessionHasNoErrors();
+        $this->assertSame('employee', $a->fresh()->rating_role);
+        $this->actingAs($sofia)->post(route('employee.ipcrs.submit', $ipcr))->assertRedirect();
+        $submission = $ipcr->reviews()->where('action', 'submitted')->firstOrFail();
+        $this->assertSame([5], collect($submission->item_ratings)->pluck('rating')->unique()->values()->all());
+
+        // The Department Head sees her ratings preselected and changes one.
+        $daniel = $this->user('Daniel');
+        $this->actingAs($daniel)->get(route('depthead.review', $ipcr))->assertOk()
+            ->assertSee('name="items['.$a->id.'][rating]"', false)->assertSee('<option value="5" selected>', false);
+        $headRatings = $ipcr->items()->get()->mapWithKeys(fn ($i) => [$i->id => ['rating' => $i->id === $a->id ? 3 : 5]])->all();
+        $this->actingAs($daniel)->post(route('depthead.review.decide', $ipcr), ['action' => 'approve', 'items' => $headRatings])->assertSessionHasNoErrors();
+        $this->assertSame([3, 'depthead'], [$a->fresh()->rating, $a->fresh()->rating_role]);
+        $this->assertSame([5, 'employee'], [$b->fresh()->rating, $b->fresh()->rating_role], 'Unchanged ratings keep their source.');
+
+        // The Dean sees the Head's change and changes another.
+        $elena = $this->user('Elena');
+        $this->actingAs($elena)->get(route('dean.review', $ipcr))->assertOk()->assertSee('Set by: Department Head')->assertSee('Self-rating was 5');
+        $deanRatings = collect($headRatings)->map(fn ($v, $id) => ['rating' => $id === $b->id ? 4 : $v['rating']])->all();
+        $this->actingAs($elena)->post(route('dean.review.decide', $ipcr), ['action' => 'approve', 'items' => $deanRatings])->assertSessionHasNoErrors();
+        $this->assertSame([4, 'dean'], [$b->fresh()->rating, $b->fresh()->rating_role]);
+
+        // VPAA and HR see the ratings read-only; anything they send is ignored.
+        $andrea = $this->user('Andrea');
+        $vpaaPage = $this->actingAs($andrea)->get(route('vpaa.review', $ipcr))->assertOk()->getContent();
+        $this->assertStringNotContainsString('][rating]', $vpaaPage);
+        $this->actingAs($andrea)->post(route('vpaa.review.decide', $ipcr), ['action' => 'approve', 'items' => [$c->id => ['rating' => 1]]])->assertSessionHasNoErrors();
+        $this->assertSame(5, $c->fresh()->rating);
+        $this->actingAs($this->user('Mika'))->post(route('hr.review.decide', $ipcr), ['action' => 'approve'])->assertSessionHasNoErrors();
+        $ipcr->refresh();
+        $this->assertSame(IpcrStatus::Completed, $ipcr->status);
+
+        // Everyone sees the same, connected values.
+        $this->actingAs($sofia)->get(route('employee.ipcrs.show', $ipcr))->assertOk()
+            ->assertSee('Set by: Department Head')->assertSee('Set by: Dean/Director')->assertSee('Set by: Self-rating');
+        $this->actingAs($sofia)->get(route('employee.tracking', ['ipcr' => $ipcr->id]))->assertSee('Self-ratings submitted');
+    }
+
+    public function test_return_notifies_everyone_and_both_sides_see_what_changed(): void
+    {
+        $sofia = $this->user('Sofia');
+        $daniel = $this->user('Daniel');
+        $elena = $this->user('Elena');
+        $ipcr = $this->startAndFill($sofia);
+        [$a, $b, $c] = $ipcr->items()->get()->take(3)->values()->all();
+        $messages = fn (User $u) => $u->fresh()->notifications->pluck('data.message')->implode(' | ');
+
+        // Submitted with self-ratings of 5 and a first MOV folder.
+        $this->actingAs($sofia)->put(route('employee.ipcrs.update', $ipcr), [
+            'action' => 'save', 'mov_url' => 'https://drive.google.com/drive/folders/first',
+            'items' => $ipcr->items()->get()->mapWithKeys(fn ($i) => [$i->id => ['rating' => 5]])->all(),
+        ])->assertSessionHasNoErrors();
+        $this->actingAs($sofia)->post(route('employee.ipcrs.submit', $ipcr))->assertRedirect();
+
+        // Head lowers A and approves; Dean lowers B and returns.
+        $rate = fn (array $changes) => $ipcr->items()->get()->mapWithKeys(fn ($i) => [$i->id => ['rating' => $changes[$i->id] ?? $i->rating ?? 4]])->all();
+        $this->actingAs($daniel)->post(route('depthead.review.decide', $ipcr), ['action' => 'approve', 'items' => $rate([$a->id => 3])])->assertSessionHasNoErrors();
+        $this->actingAs($elena)->post(route('dean.review.decide', $ipcr), ['action' => 'return', 'remarks' => 'List the syllabi you revised.', 'items' => $rate([$b->id => 4])])->assertSessionHasNoErrors();
+        $this->assertSame(IpcrStatus::Returned, $ipcr->fresh()->status);
+
+        // The employee and the Department Head who had approved it are notified.
+        $this->assertStringContainsString('Your IPCR was returned by the Dean/Director', $messages($sofia));
+        $this->assertStringContainsString('Sofia Mendoza\'s IPCR ('.$ipcr->period->name.') was returned to the employee by the Dean/Director', $messages($daniel));
+        $this->actingAs($daniel)->get(route('depthead.ipcrs.show', $ipcr))->assertOk()->assertSee('Changes made by reviewers');
+
+        // The employee sees the remarks and every change the reviewers made, and can edit again.
+        $this->actingAs($sofia)->get(route('employee.ipcrs.edit', $ipcr))->assertOk()
+            ->assertSee('List the syllabi you revised.')
+            ->assertSee('Changes made by reviewers')
+            ->assertSeeInOrder(['Rating', '5', '3', 'Department Head'])
+            ->assertSeeInOrder(['Rating', '5', '4', 'Dean/Director']);
+
+        // She corrects an accomplishment, changes the MOV folder, adds a target and resubmits.
+        $this->actingAs($sofia)->put(route('employee.ipcrs.update', $ipcr), [
+            'action' => 'add_target', 'mov_url' => 'https://drive.google.com/drive/folders/second',
+            'items' => [$c->id => ['actual_accomplishment' => 'Revised the syllabi of CPE 101 and CPE 102']],
+            'new_target' => ['key' => (string) Str::uuid(), 'section' => 'support', 'indicator' => 'Coaches the robotics team', 'target' => 'One competition'],
+        ])->assertSessionHasNoErrors();
+        $ipcr->items()->whereNotNull('employee_target_key')->update(['actual_accomplishment' => 'Coached for the regional meet']);
+        $this->actingAs($sofia)->post(route('employee.ipcrs.submit', $ipcr))->assertRedirect();
+        $this->assertSame(IpcrStatus::Submitted, $ipcr->fresh()->status);
+
+        // The Department Head is told it is a resubmission and sees what the employee changed.
+        $this->assertStringContainsString('A corrected IPCR is waiting for your review: Sofia Mendoza', $messages($daniel));
+        $this->actingAs($daniel)->get(route('depthead.review', $ipcr))->assertOk()
+            ->assertSee('Changes by the employee since the previous submission')
+            ->assertSeeInOrder(['Accomplishment', 'Done: '.$c->id, 'Revised the syllabi of CPE 101 and CPE 102'])
+            ->assertSee('Target added')->assertSee('One competition')
+            ->assertSeeInOrder(['MOV link', 'https://drive.google.com/drive/folders/first', 'https://drive.google.com/drive/folders/second']);
+
+        // ... and so does the Dean once it reaches her again.
+        $this->actingAs($daniel)->post(route('depthead.review.decide', $ipcr), ['action' => 'approve', 'items' => $rate([])])->assertSessionHasNoErrors();
+        $this->assertStringContainsString('A corrected IPCR is waiting for your review', $messages($elena));
+        $this->actingAs($elena)->get(route('dean.review', $ipcr))->assertOk()
+            ->assertSee('Changes by the employee since the previous submission')->assertSee('Revised the syllabi of CPE 101 and CPE 102');
     }
 
     // ------------------------------------------------------------------ 9. CSV

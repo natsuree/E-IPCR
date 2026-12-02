@@ -86,7 +86,7 @@
                 </form>
             </x-card>
             <div class="notice-soft small">
-                <strong>Steps for a new period:</strong> create it here, publish its Teaching and Non-teaching templates in
+                <strong>Steps for a new period:</strong> create it here, publish its Teaching template in
                 <a href="{{ route('hr.templates') }}">IPCR Templates</a> (start a draft copied from the previous period), close the old period, then open the new one.
             </div>
         </div>

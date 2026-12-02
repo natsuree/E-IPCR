@@ -93,7 +93,18 @@ class IpcrController extends Controller
             $locked = Ipcr::lockForUpdate()->findOrFail($ipcr->id);
             $this->authorize('update', $locked);
             foreach ($request->validated('items') ?? [] as $id => $values) {
-                $locked->items()->whereKey($id)->update(\Illuminate\Support\Arr::only($values, ['actual_accomplishment', 'evidence_url']));
+                $item = $locked->items()->whereKey($id)->first();
+                if (! $item) {
+                    continue;
+                }
+                if (array_key_exists('actual_accomplishment', $values)) {
+                    $item->actual_accomplishment = $values['actual_accomplishment'];
+                }
+                // Self-rating (teaching IPCRs only; the request refuses it otherwise). Shared with the reviewers' rating.
+                $this->workflow->applyRating($item, \Illuminate\Support\Arr::only($values, ['rating']), 'employee');
+            }
+            if ($request->has('mov_url')) {
+                $locked->forceFill(['mov_url' => $request->validated('mov_url')])->save();
             }
             foreach ($request->validated('personal', []) as $id => $changes) {
                 $item = $locked->items()->whereNotNull('employee_target_key')->find($id);

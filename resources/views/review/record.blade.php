@@ -15,6 +15,7 @@
 @section('content')
     @include('ipcr.partials.header')
     @include('ipcr.partials.sections', ['mode' => 'readonly'])
+    @include('ipcr.partials.mov')
     @include('ipcr.partials.final-rating')
     <x-card title="Signatories">@include('ipcr.partials.signatories')</x-card>
     @include('ipcr.partials.history')

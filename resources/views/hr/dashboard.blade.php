@@ -32,7 +32,7 @@
         </div>
         <div class="col-lg-6">
             <x-card title="Templates in use">
-                @foreach (['teaching' => 'Teaching', 'nonteaching' => 'Non-teaching'] as $type => $label)
+                @foreach (array_intersect_key(['teaching' => 'Teaching', 'nonteaching' => 'Non-teaching'], array_flip(\App\Enums\Role::filingTypes())) as $type => $label)
                     @php($active = \App\Models\IpcrTemplate::activeFor($period->id, $type))
                     <div class="d-flex justify-content-between border-bottom py-2">
                         <span>{{ $label }}</span>

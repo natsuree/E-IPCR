@@ -66,7 +66,7 @@ class UserImportController extends Controller
             $out = fopen('php://output', 'w');
             fputcsv($out, UserImporter::COLUMNS);
             fputcsv($out, ['Juan Dela Cruz', 'juan.delacruz@mmsu.edu.ph', '2026-0001', 'Teaching Employee', 'Teaching', 'College of Engineering', 'Computer Engineering']);
-            fputcsv($out, ['Maria Santos', 'maria.santos@mmsu.edu.ph', '2026-0002', 'Non-Teaching Employee', 'Non-teaching', 'Records Office', '']);
+            fputcsv($out, ['Maria Santos', 'maria.santos@mmsu.edu.ph', '2026-0002', 'Teaching Employee', 'Teaching', 'College of Computing and Information Sciences', 'Information Technology']);
             fclose($out);
         }, 'eipcr-users-template.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }

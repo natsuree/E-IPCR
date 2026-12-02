@@ -45,6 +45,8 @@ $common = function () {
     Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile');
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
+    Route::post('/profile/signature', [ProfileController::class, 'updateSignature'])->middleware('throttle:10,1')->name('profile.signature');
+    Route::delete('/profile/signature', [ProfileController::class, 'deleteSignature'])->name('profile.signature.destroy');
 };
 
 /** Review queue, review screen and IPCR records shared by the three reviewer roles. */

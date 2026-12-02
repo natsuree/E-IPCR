@@ -17,8 +17,8 @@
             <div class="sidebar-brand">
                 @include('partials.seal')
                 <div>
-                    <div class="brand-name">E-IPCR</div>
-                    <div class="brand-sub">PERFORMANCE MANAGEMENT</div>
+                    <div class="brand-name">Mariano Marcos State University</div>
+                    <div class="brand-app">E-IPCR · TEACHING PERSONNEL</div>
                 </div>
                 <button type="button" class="btn-close btn-close-white ms-auto d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Close menu"></button>
             </div>
@@ -34,7 +34,7 @@
                     </a>
                 @endforeach
             </nav>
-            <div class="sidebar-footer">Mariano Marcos State University · Batac City, Ilocos Norte</div>
+            <div class="sidebar-footer">Mariano Marcos State University<br>Brgy. 16-S Quiling Sur, City of Batac, Ilocos Norte 2906</div>
         </div>
     </aside>
 

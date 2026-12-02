@@ -11,7 +11,8 @@ class StoreTemplateRequest extends FormRequest
     {
         return [
             'period' => ['required', 'integer', 'exists:rating_periods,id'],
-            'type' => ['required', Rule::in(['teaching', 'nonteaching'])],
+            // New templates only for the types that file IPCRs (teaching only in E-IPCR).
+            'type' => ['required', Rule::in(\App\Enums\Role::filingTypes())],
             'copy_from' => ['nullable', 'integer', Rule::exists('ipcr_templates', 'id')->whereNull('deleted_at')],
         ];
     }

@@ -38,6 +38,7 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'signature_path',
     ];
 
     protected function casts(): array
@@ -45,6 +46,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'signature_updated_at' => 'datetime',
             'role' => Role::class,
             'active' => 'boolean',
         ];
@@ -110,7 +112,8 @@ class User extends Authenticatable
     /** Accounts that prepare IPCRs. */
     public function scopeEmployees(Builder $query): Builder
     {
-        return $query->whereIn('role', [Role::Teaching->value, Role::NonTeaching->value]);
+        // Accounts that file IPCRs now (teaching personnel only while config('eipcr.teaching_only') is on).
+        return $query->whereIn('role', array_map(fn (Role $r) => $r->value, Role::filingRoles()));
     }
 
     /** Limit a user query to the people a reviewer is responsible for. */

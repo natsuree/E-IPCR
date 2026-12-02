@@ -26,7 +26,7 @@ class ScopeTest extends TestCase
     public function test_review_queues_only_show_ipcrs_at_that_step_and_in_scope(): void
     {
         // Seeded: Diana (Computer Engineering) is with the Department Head, Leo is with the Dean,
-        // Grace (Finance Office) and Bea (Mathematics) are with HR.
+        // Grace (Business, Economics and Accountancy) and Bea (Mathematics) are with HR.
         $this->actingAs($this->user('Daniel'))->get(route('depthead.queue'))
             ->assertOk()->assertSee('Diana Torres')->assertDontSee('Leo Pascual')->assertDontSee('Grace Abad');
 
@@ -34,7 +34,7 @@ class ScopeTest extends TestCase
             ->assertOk()->assertSee('Leo Pascual')->assertDontSee('Diana Torres')->assertDontSee('Bea Fernandez');
 
         $this->actingAs($this->user('Mika'))->get(route('hr.queue'))
-            ->assertOk()->assertSee('Grace Abad')->assertSee('Bea Fernandez')->assertSee('Finance Office')->assertDontSee('Leo Pascual');
+            ->assertOk()->assertSee('Grace Abad')->assertSee('Bea Fernandez')->assertSee('College of Business, Economics and Accountancy')->assertDontSee('Leo Pascual');
     }
 
     public function test_reviewers_cannot_open_ipcrs_outside_their_step_or_scope(): void

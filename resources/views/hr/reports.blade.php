@@ -50,7 +50,7 @@
                 <select id="type" name="type" class="form-select">
                     <option value="">All</option>
                     <option value="teaching" @selected(($filters['type'] ?? null) === 'teaching')>Teaching</option>
-                    <option value="nonteaching" @selected(($filters['type'] ?? null) === 'nonteaching')>Non-teaching</option>
+                    @if (in_array('nonteaching', \App\Enums\Role::filingTypes(), true))<option value="nonteaching" @selected(($filters['type'] ?? null) === 'nonteaching')>Non-teaching</option>@endif
                 </select>
             </div>
             <div class="col-md-3">

@@ -32,14 +32,17 @@ class UpdateIpcrRequest extends FormRequest
             'personal.*.program_outcome' => ['nullable', 'string', 'max:255'],
             'action' => ['required', Rule::in(['save', 'print', 'submit', 'add_target'])],
             'items' => ['array'],
-            'items.*' => ['array:actual_accomplishment,evidence_url'],
-            'items.*.evidence_url' => ['nullable', 'url:http,https', 'max:2048'],
+            // One MOV link for the whole IPCR: the Google Drive folder where the evidence is kept.
+            'mov_url' => ['nullable', 'url:http,https', 'max:2048'],
+            'items.*' => ['array:actual_accomplishment,rating'],
+            // Teaching employees rate their own targets; other IPCRs cannot send a rating.
+            'items.*.rating' => [$this->route('ipcr')->allowsSelfRating() ? 'nullable' : 'prohibited', 'integer', 'between:1,5'],
             'items.*.actual_accomplishment' => ['nullable', 'string', 'max:2000'],
         ];
     }
 
     public function attributes(): array
     {
-        return ['items.*.actual_accomplishment' => 'actual accomplishment'];
+        return ['items.*.actual_accomplishment' => 'actual accomplishment', 'items.*.rating' => 'self-rating', 'mov_url' => 'MOV link'];
     }
 }

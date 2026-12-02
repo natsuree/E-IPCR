@@ -66,6 +66,30 @@ enum Role: string
         };
     }
 
+    /** Roles that file new IPCRs: teaching personnel only while config('eipcr.teaching_only') is on. */
+    public static function filingRoles(): array
+    {
+        return config('eipcr.teaching_only', true) ? [self::Teaching] : [self::Teaching, self::NonTeaching];
+    }
+
+    /** @return list<string> employee types that can have new IPCRs and templates */
+    public static function filingTypes(): array
+    {
+        return array_map(fn (self $r) => $r->employeeType(), self::filingRoles());
+    }
+
+    /**
+     * Roles the Administrator may give an account. Non-Teaching is offered only when it is
+     * allowed, or to keep an existing non-teaching account as it is.
+     *
+     * @return array<string, string>
+     */
+    public static function assignable(?self $current = null): array
+    {
+        return array_filter(self::options(), fn (string $label, string $value) => $value !== self::NonTeaching->value
+            || in_array(self::NonTeaching, self::filingRoles(), true) || $current === self::NonTeaching, ARRAY_FILTER_USE_BOTH);
+    }
+
     /** @return array<string, string> */
     public static function options(): array
     {

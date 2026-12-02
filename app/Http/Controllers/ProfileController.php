@@ -23,4 +23,21 @@ class ProfileController extends Controller
 
         return back()->with('status', 'Your password was changed.');
     }
+
+    /** Set your own e-signature (upload or drawn). Only ever changes the signed-in user's signature. */
+    public function updateSignature(\App\Http\Requests\SignatureRequest $request, \App\Services\Signatures $signatures): RedirectResponse
+    {
+        $request->hasFile('signature')
+            ? $signatures->storeUpload($request->user(), $request->file('signature'))
+            : $signatures->storeDrawn($request->user(), (string) $request->validated('drawn'));
+
+        return back()->with('status', 'Your e-signature was saved. It will be placed on IPCRs you submit or approve from now on.');
+    }
+
+    public function deleteSignature(Request $request, \App\Services\Signatures $signatures): RedirectResponse
+    {
+        $signatures->remove($request->user());
+
+        return back()->with('status', 'Your e-signature was removed. IPCRs you already signed keep it.');
+    }
 }

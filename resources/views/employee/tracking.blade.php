@@ -49,6 +49,8 @@
             <div class="notice-soft mb-4">This IPCR is still a draft. <a href="{{ route('employee.ipcrs.edit', $ipcr) }}">Finish and submit it</a>.</div>
         @endif
 
+        @include('ipcr.partials.changes', ['show' => ['reviewers', 'employee']])
+
         @include('ipcr.partials.history')
 
         <div class="d-flex gap-2">

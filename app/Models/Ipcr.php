@@ -42,6 +42,7 @@ class Ipcr extends Model
         'snapshot_department_id',
         'snapshot_college_name',
         'snapshot_department_name',
+        'mov_url',
     ];
 
     protected function casts(): array
@@ -82,6 +83,28 @@ class Ipcr extends Model
     public function removedTargets(): HasMany
     {
         return $this->hasMany(IpcrItem::class)->where('retired', true)->whereNotNull('removed_at');
+    }
+
+    // ----------------------------------------------------------------- MOV and ratings
+
+    /** Teaching employees rate their own targets; the Department Head and Dean can change those ratings. */
+    public function allowsSelfRating(): bool
+    {
+        return $this->template?->employee_type === 'teaching';
+    }
+
+    /** Per-target MOV links saved before one MOV link per IPCR was used (kept, read-only). */
+    public function legacyMovLinks(): \Illuminate\Support\Collection
+    {
+        return $this->items->filter(fn (IpcrItem $item) => filled($item->evidence_url) && $item->evidence_url !== $this->mov_url)->values();
+    }
+
+    /** item id => the rating the employee submitted with (latest submission), when it was recorded. */
+    public function submittedSelfRatings(): array
+    {
+        $submission = $this->reviews->whereIn('action', ['submitted', 'resubmitted'])->last();
+
+        return collect($submission?->item_ratings ?? [])->pluck('rating', 'item_id')->all();
     }
 
     // ----------------------------------------------------------------- employee details

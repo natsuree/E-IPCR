@@ -34,5 +34,5 @@
         </tbody>
     </table>
 </div>
-<p class="small text-secondary px-3 py-2 mb-0"><span class="legend-swatch" style="background:#256A2B"></span> Submitted
-    <span class="legend-swatch ms-3" style="background:#E5BD21"></span> Completed · Average rating counts completed IPCRs only.</p>
+<p class="small text-secondary px-3 py-2 mb-0"><span class="legend-swatch" style="background:#166534"></span> Submitted
+    <span class="legend-swatch ms-3" style="background:#eab308"></span> Completed · Average rating counts completed IPCRs only.</p>

@@ -86,7 +86,9 @@ class AnalyticsTest extends TestCase
             Ipcr::create([
                 'user_id' => $user->id,
                 'rating_period_id' => $this->period->id,
-                'ipcr_template_id' => IpcrTemplate::activeFor($this->period->id, $type)->id,
+                // New non-teaching templates are no longer created; an earlier one stands in for existing records.
+                'ipcr_template_id' => (IpcrTemplate::activeFor($this->period->id, $type)
+                    ?? \Database\Seeders\ReferenceDataSeeder::template($this->period, $type, 'published'))->id,
                 'status' => $status,
                 'final_rating' => $rating,
                 'adjectival_rating' => $rating ? \App\Services\FinalRating::adjectival($rating) : null,

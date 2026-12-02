@@ -154,18 +154,22 @@ class ApprovalWorkflowTest extends TestCase
         $this->assertSame(IpcrStatus::Submitted, $ipcr->fresh()->status);
     }
 
-    public function test_target_evidence_is_saved_and_printed_with_its_accomplishment(): void
+    public function test_one_mov_link_per_ipcr_is_saved_and_printed(): void
     {
         $ipcr = $this->createFilledIpcr();
         $target = $ipcr->items()->firstOrFail();
-        $url = 'https://example.edu/evidence/target-one';
+        $url = 'https://drive.google.com/drive/folders/eipcr-mov-sofia';
         $this->actingAs($this->user('Sofia'))->put(route('employee.ipcrs.update', $ipcr), [
-            'action' => 'save', 'items' => [$target->id => ['evidence_url' => $url]],
+            'action' => 'save', 'mov_url' => $url,
         ])->assertSessionHasNoErrors();
-        $this->assertSame($url, $target->fresh()->evidence_url);
+        $this->assertSame($url, $ipcr->fresh()->mov_url);
         $this->assertSame($target->actual_accomplishment, $target->fresh()->actual_accomplishment);
-        $this->assertSame(1, $ipcr->items()->whereNotNull('evidence_url')->count());
+        $this->assertSame(0, $ipcr->items()->whereNotNull('evidence_url')->count());
         $this->get(route('employee.ipcrs.print', $ipcr))->assertOk()->assertSee($url);
+
+        // Per-target links are no longer accepted.
+        $this->put(route('employee.ipcrs.update', $ipcr), ['action' => 'save', 'items' => [$target->id => ['evidence_url' => $url]]])
+            ->assertSessionHasErrors("items.{$target->id}");
     }
 
     public function test_employee_target_is_local_to_the_ipcr_and_template_rows_are_locked(): void

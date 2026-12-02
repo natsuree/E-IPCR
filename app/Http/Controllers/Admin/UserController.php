@@ -42,7 +42,7 @@ class UserController extends Controller
 
     public function create(): View
     {
-        return view('admin.users.form', ['user' => new User(['active' => true]), ...$this->options()]);
+        return view('admin.users.form', ['user' => new User(['active' => true]), ...$this->options(null)]);
     }
 
     public function store(UserRequest $request): RedirectResponse
@@ -55,7 +55,7 @@ class UserController extends Controller
 
     public function edit(User $user): View
     {
-        return view('admin.users.form', ['user' => $user, ...$this->options()]);
+        return view('admin.users.form', ['user' => $user, ...$this->options($user->role)]);
     }
 
     public function update(UserRequest $request, User $user): RedirectResponse
@@ -105,10 +105,10 @@ class UserController extends Controller
         return back()->with('status', "A new set-password email was sent to {$user->email}.");
     }
 
-    private function options(): array
+    private function options(?Role $current): array
     {
         return [
-            'roles' => Role::options(),
+            'roles' => Role::assignable($current),
             'colleges' => College::where('active', true)->orderBy('name')->get(),
             'departments' => Department::with('college')->where('active', true)->orderBy('name')->get(),
         ];

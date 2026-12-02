@@ -29,7 +29,7 @@ class DemoDataSeeder extends Seeder
     /** [name, email, role, position, college, department] */
     public const PEOPLE = [
         ['Sofia Mendoza', 'sofia.mendoza@mmsu.test', Role::Teaching, 'Instructor I', 'College of Engineering', 'Computer Engineering'],
-        ['Luis Navarro', 'luis.navarro@mmsu.test', Role::NonTeaching, 'Records Officer II', 'Records Office', 'Records Services'],
+        ['Luis Navarro', 'luis.navarro@mmsu.test', Role::Teaching, 'Instructor I', 'College of Computing and Information Sciences', 'Information Technology'],
         ['Daniel Ramos', 'daniel.ramos@mmsu.test', Role::DepartmentHead, 'Department Head, Computer Engineering', 'College of Engineering', 'Computer Engineering'],
         ['Elena Flores', 'elena.flores@mmsu.test', Role::Dean, 'Dean, College of Engineering', 'College of Engineering', null],
         ['Mika Santos', 'mika.santos@mmsu.test', Role::Hr, 'Human Resource Management Officer', 'Human Resource Management Office', null],
@@ -39,23 +39,23 @@ class DemoDataSeeder extends Seeder
         ['Mia Domingo', 'mia.domingo@mmsu.test', Role::Teaching, 'Instructor I', 'College of Engineering', 'Computer Engineering'],
         ['Nina Aquino', 'nina.aquino@mmsu.test', Role::Teaching, 'Assistant Professor I', 'College of Engineering', 'Civil Engineering'],
         ['Bea Fernandez', 'bea.fernandez@mmsu.test', Role::Teaching, 'Instructor III', 'College of Arts and Sciences', 'Mathematics'],
-        ['Grace Abad', 'grace.abad@mmsu.test', Role::NonTeaching, 'Administrative Officer III', 'Finance Office', 'Financial Services'],
+        ['Grace Abad', 'grace.abad@mmsu.test', Role::Teaching, 'Assistant Professor I', 'College of Business, Economics and Accountancy', 'Accountancy'],
         ['Carlo Reyes', 'carlo.reyes@mmsu.test', Role::Teaching, 'Instructor II', 'College of Engineering', 'Computer Engineering'],
         ['Ana Lim', 'ana.lim@mmsu.test', Role::Teaching, 'Assistant Professor I', 'College of Engineering', 'Computer Engineering'],
-        ['Paolo Garcia', 'paolo.garcia@mmsu.test', Role::NonTeaching, 'Department Secretary', 'College of Engineering', 'Computer Engineering'],
+        ['Paolo Garcia', 'paolo.garcia@mmsu.test', Role::Teaching, 'Instructor I', 'College of Engineering', 'Computer Engineering'],
         ['Marco Villanueva', 'marco.villanueva@mmsu.test', Role::Teaching, 'Instructor I', 'College of Engineering', 'Civil Engineering'],
         ['Joy Castillo', 'joy.castillo@mmsu.test', Role::Teaching, 'Associate Professor I', 'College of Engineering', 'Civil Engineering'],
         ['Teresa Uy', 'teresa.uy@mmsu.test', Role::Teaching, 'Instructor III', 'College of Engineering', 'Electrical Engineering'],
-        ['Allan Ong', 'allan.ong@mmsu.test', Role::NonTeaching, 'College Secretary', 'College of Engineering', 'College Administration'],
+        ['Allan Ong', 'allan.ong@mmsu.test', Role::Teaching, 'Instructor II', 'College of Engineering', 'Mechanical Engineering'],
         ['Ivan Lopez', 'ivan.lopez@mmsu.test', Role::DepartmentHead, 'Department Head', 'College of Engineering', 'Civil Engineering'],
         ['Lara Diaz', 'lara.diaz@mmsu.test', Role::DepartmentHead, 'Department Head', 'College of Engineering', 'Electrical Engineering'],
-        ['Eli Paz', 'eli.paz@mmsu.test', Role::DepartmentHead, 'Department Head', 'College of Engineering', 'College Administration'],
+        ['Eli Paz', 'eli.paz@mmsu.test', Role::DepartmentHead, 'Department Head', 'College of Engineering', 'Mechanical Engineering'],
         ['Ira Santos', 'ira.santos@mmsu.test', Role::DepartmentHead, 'Department Head', 'College of Arts and Sciences', 'Mathematics'],
         ['Cora Diaz', 'cora.diaz@mmsu.test', Role::Dean, 'Dean', 'College of Arts and Sciences', null],
-        ['Pia Luna', 'pia.luna@mmsu.test', Role::DepartmentHead, 'Department Head', 'Finance Office', 'Financial Services'],
-        ['Lito Paz', 'lito.paz@mmsu.test', Role::Dean, 'Director', 'Finance Office', null],
-        ['Gina Diaz', 'gina.diaz@mmsu.test', Role::DepartmentHead, 'Department Head', 'Records Office', 'Records Services'],
-        ['Enzo Lim', 'enzo.lim@mmsu.test', Role::Dean, 'Director', 'Records Office', null],
+        ['Pia Luna', 'pia.luna@mmsu.test', Role::DepartmentHead, 'Department Head', 'College of Business, Economics and Accountancy', 'Accountancy'],
+        ['Lito Paz', 'lito.paz@mmsu.test', Role::Dean, 'Dean', 'College of Business, Economics and Accountancy', null],
+        ['Gina Diaz', 'gina.diaz@mmsu.test', Role::DepartmentHead, 'Department Head', 'College of Computing and Information Sciences', 'Information Technology'],
+        ['Enzo Lim', 'enzo.lim@mmsu.test', Role::Dean, 'Dean', 'College of Computing and Information Sciences', null],
         ['Andrea Cruz', 'andrea.cruz@mmsu.test', Role::Vpaa, 'Vice President for Academic Affairs', null, null],
     ];
 
@@ -68,17 +68,6 @@ class DemoDataSeeder extends Seeder
     ];
 
     private int $remark = 0;
-
-    /** [section, program/outcome, indicator, target] */
-    public const NON_TEACHING_ITEMS = [
-        ['strategic', 'Office Services', 'Percentage of client requests acted upon within the prescribed processing time', "Acts on at least 95% of client requests within the Citizen's Charter processing time"],
-        ['strategic', 'Office Services', 'Client satisfaction rating for office services', 'Attains an average client satisfaction rating of at least 4.0 out of 5'],
-        ['core', 'Office Operations', 'Receives, records and routes incoming documents and requests', 'Logs and routes all incoming documents within one working day of receipt'],
-        ['core', 'Office Operations', 'Prepares reports, letters and other office documents', 'Submits required office reports on or before the deadline with no more than two revisions'],
-        ['core', 'Office Operations', 'Maintains an organized filing system for office records', 'Keeps 100% of office records filed and retrievable within ten minutes'],
-        ['support', 'Professional Development', 'Participates in office and university activities', 'Attends at least 90% of required office meetings and university activities'],
-        ['support', 'Professional Development', "Attends trainings related to one's work", 'Completes at least one work-related training within the rating period'],
-    ];
 
     /** Accomplishment text per indicator (first words of the indicator => text). */
     private const ACCOMPLISHMENTS = [
@@ -120,9 +109,6 @@ class DemoDataSeeder extends Seeder
             throw new RuntimeException('DemoDataSeeder must never run in production.');
         }
 
-        foreach (['Records Office' => 'Records Services', 'Finance Office' => 'Financial Services', 'College of Engineering' => 'College Administration'] as $office => $department) {
-            College::where('name', $office)->firstOrFail()->departments()->firstOrCreate(['name' => $department]);
-        }
         $this->users();
         $hr = User::where('email', 'mika.santos@mmsu.test')->firstOrFail();
 
@@ -139,19 +125,11 @@ class DemoDataSeeder extends Seeder
             ]);
             if (! IpcrTemplate::for($period->id, 'teaching')->exists()) {
                 $this->publishedTemplate($period, 'teaching', ReferenceDataSeeder::TEACHING_ITEMS, $hr);
-                $this->publishedTemplate($period, 'nonteaching', self::NON_TEACHING_ITEMS, $hr);
             }
             $past[] = $period;
         }
 
-        // Current period: fill in and publish the non-teaching draft from the reference data.
         $current = RatingPeriod::where('name', ReferenceDataSeeder::FIRST_PERIOD[0])->firstOrFail();
-        $draft = IpcrTemplate::for($current->id, 'nonteaching')->where('status', 'draft')->first();
-        if ($draft && $draft->items()->doesntExist()) {
-            $this->addItems($draft, self::NON_TEACHING_ITEMS);
-            $draft->update(['status' => 'published', 'published_at' => now()]);
-            $draft->changeLogs()->create(['user_id' => $hr->id, 'description' => 'Added the non-teaching indicators and published Version 1.']);
-        }
 
         if (Ipcr::exists()) {
             return; // records already seeded

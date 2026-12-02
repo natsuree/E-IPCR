@@ -19,6 +19,14 @@ class IpcrItem extends Model
         'remarks',
         'sort_order',
         'employee_target_key',
+        'rating_role',
+    ];
+
+    /** Who set the current rating. */
+    public const RATING_SOURCES = [
+        'employee' => 'Self-rating',
+        'depthead' => 'Department Head',
+        'dean' => 'Dean/Director',
     ];
 
     protected function casts(): array
@@ -29,6 +37,11 @@ class IpcrItem extends Model
     public function ipcr(): BelongsTo
     {
         return $this->belongsTo(Ipcr::class);
+    }
+
+    public function ratingSourceLabel(): ?string
+    {
+        return self::RATING_SOURCES[$this->rating_role] ?? null;
     }
 
     /** Added by the employee, not copied from an HR template. */

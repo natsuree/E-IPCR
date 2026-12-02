@@ -26,8 +26,10 @@ class ReviewDecisionRequest extends FormRequest
             'items' => ['array'],
         ];
 
+        // Only the Department Head and Dean edit ratings; VPAA and HR see them read-only (anything sent is ignored).
+        $rates = in_array($this->user()->role, \App\Services\IpcrWorkflow::RATING_EDITORS, true);
         foreach ($this->route('ipcr')->items as $item) {
-            $rules["items.{$item->id}.rating"] = [$approve ? 'required' : 'nullable', 'integer', 'between:1,5'];
+            $rules["items.{$item->id}.rating"] = [$approve && $rates ? 'required' : 'nullable', 'integer', 'between:1,5'];
             $rules["items.{$item->id}.remarks"] = ['nullable', 'string', 'max:1000'];
         }
 

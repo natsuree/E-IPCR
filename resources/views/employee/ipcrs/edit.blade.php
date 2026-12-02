@@ -14,6 +14,10 @@
         </div>
     @endif
 
+    @if ($returned)
+        @include('ipcr.partials.changes', ['show' => ['reviewers']])
+    @endif
+
     @include('ipcr.partials.header')
 
     <form method="POST" action="{{ route('employee.ipcrs.update', $ipcr) }}" id="ipcr-form">
@@ -61,6 +65,8 @@
             </div>
             <button class="btn btn-outline-primary mt-3" name="action" value="add_target">Add target</button>
         </x-card>
+
+        @include('ipcr.partials.mov', ['editable' => true])
 
         <x-card title="Signatories">
             @include('ipcr.partials.signatories')

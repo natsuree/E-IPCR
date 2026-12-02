@@ -31,7 +31,9 @@
                 <label for="type" class="form-label small fw-semibold">Employee type</label>
                 <select id="type" name="type" class="form-select">
                     <option value="teaching" @selected($type === 'teaching')>Teaching</option>
-                    <option value="nonteaching" @selected($type === 'nonteaching')>Non-teaching</option>
+                    @if (in_array('nonteaching', \App\Enums\Role::filingTypes(), true) || $type === 'nonteaching')
+                        <option value="nonteaching" @selected($type === 'nonteaching')>Non-teaching (earlier versions)</option>
+                    @endif
                 </select>
             </div>
             <div class="col-md-3">

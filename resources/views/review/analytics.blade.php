@@ -35,7 +35,7 @@
                 <select id="type" name="type" class="form-select">
                     <option value="">All</option>
                     <option value="teaching" @selected(($filters['type'] ?? null) === 'teaching')>Teaching</option>
-                    <option value="nonteaching" @selected(($filters['type'] ?? null) === 'nonteaching')>Non-teaching</option>
+                    @if (in_array('nonteaching', \App\Enums\Role::filingTypes(), true))<option value="nonteaching" @selected(($filters['type'] ?? null) === 'nonteaching')>Non-teaching</option>@endif
                 </select>
             </div>
             @if ($isDean)
@@ -103,7 +103,7 @@
                             ['Returned', $counts['returned'], '#e0a526'],
                             ['Submitted', $counts['submitted'], '#6fa275'],
                             ['In review', $summary['in_review'], '#3d8445'],
-                            ['Completed', $counts['completed'], '#104D03'],
+                            ['Completed', $counts['completed'], '#14532d'],
                         ];
                     @endphp
                     <div class="progress-stacked mb-2" style="height: 1.4rem">

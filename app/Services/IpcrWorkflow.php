@@ -43,6 +43,10 @@ class IpcrWorkflow
             return $existing;
         }
 
+        if (! in_array($type, Role::filingTypes(), true)) {
+            throw ValidationException::withMessages(['ipcr' => 'E-IPCR covers MMSU teaching personnel only, so a new non-teaching IPCR cannot be created. Your earlier IPCRs are still available under My IPCRs.']);
+        }
+
         if ($period->roster_set_at && ! $period->roster()->whereKey($employee->id)->exists()) {
             throw ValidationException::withMessages(['ipcr' => 'HR has not assigned you to this evaluation period.']);
         }
@@ -105,6 +109,12 @@ class IpcrWorkflow
                 'user_id' => $owner->id,
                 'role' => $owner->role,
                 'action' => $resubmit ? 'resubmitted' : 'submitted',
+                // What was handed in (accomplishments, self-ratings, targets and the MOV link),
+                // so reviewers can see what changed on a resubmission.
+                'item_ratings' => $this->itemSnapshot($ipcr),
+                'mov_url' => $ipcr->mov_url ?? '',
+                // The ratee's e-signature, as it is now (a later change does not alter this record).
+                'signature_path' => $owner->signature_path,
             ]);
 
             Audit::log('ipcr.'.($resubmit ? 'resubmitted' : 'submitted'), "{$owner->name} ".($resubmit ? 'resubmitted' : 'submitted')." their IPCR for {$ipcr->period->name} to the {$role->label()}.", $ipcr, by: $owner);
@@ -129,12 +139,12 @@ class IpcrWorkflow
             $this->assertAtStep($ipcr, $reviewer);
             $from = $ipcr->status;
 
-            $this->saveRatings($ipcr, $ratings);
+            $this->saveRatings($ipcr, $ratings, $reviewer);
 
             if ($reviewer->role === Role::Hr) {
                 $result = FinalRating::compute($ipcr->items()->get());
                 if ($result['overall'] === null || $ipcr->items()->whereNull('rating')->exists()) {
-                    throw ValidationException::withMessages(['ipcr' => 'Rate the indicators before giving final approval.']);
+                    throw ValidationException::withMessages(['ipcr' => 'Every indicator needs a rating (self-rating, Department Head or Dean) before final approval. Return the IPCR so the missing ratings can be added.']);
                 }
 
                 $this->moveStatus($ipcr, [$from], IpcrStatus::Completed, [
@@ -193,19 +203,38 @@ class IpcrWorkflow
             if (trim($remarks) === '') {
                 throw ValidationException::withMessages(['remarks' => 'Describe the required correction.']);
             }
-            $this->saveRatings($ipcr, $ratings);
+            $this->saveRatings($ipcr, $ratings, $reviewer);
             $this->moveStatus($ipcr, [$ipcr->status], IpcrStatus::Returned);
             $this->recordDecision($ipcr, $reviewer, 'returned', $remarks);
 
             Audit::log('ipcr.returned', "{$reviewer->name} ({$reviewer->role->label()}) returned {$ipcr->user->name}'s IPCR for {$ipcr->period->name} for correction.", $ipcr, by: $reviewer);
 
             $ipcr->user->notify(new IpcrNotification(
-                'Your IPCR was returned by the '.$reviewer->role->label().'. Read the remarks, then revise and resubmit.',
+                'Your IPCR was returned by the '.$reviewer->role->label().'. Read the remarks and the changes made during review, then revise and resubmit.',
                 'employee.tracking',
                 ['ipcr' => $ipcr->id],
                 'Your IPCR was returned for correction',
             ));
+            $this->notifyEarlierApprovers($ipcr, $reviewer);
         });
+    }
+
+    /** Reviewers who already approved this submission learn it was returned and will come back to them. */
+    private function notifyEarlierApprovers(Ipcr $ipcr, User $returnedBy): void
+    {
+        $since = $ipcr->reviews()->reorder()->whereIn('action', ['submitted', 'resubmitted'])->max('id') ?? 0;
+        $approverIds = $ipcr->reviews()->reorder()->where('id', '>', $since)->where('action', 'approved')
+            ->where('user_id', '!=', $returnedBy->id)->pluck('user_id')->filter()->unique();
+
+        foreach (User::whereKey($approverIds)->where('active', true)->get() as $approver) {
+            $approver->notify(new IpcrNotification(
+                $ipcr->user->name.'\'s IPCR ('.$ipcr->period->name.') was returned to the employee by the '.$returnedBy->role->label()
+                    .'. It will come back to you after it is resubmitted; the changes will be shown then.',
+                $approver->role === Role::Vpaa ? 'vpaa.dashboard' : $approver->routePrefix().'.ipcrs.show',
+                $approver->role === Role::Vpaa ? [] : ['ipcr' => $ipcr->id],
+                'An IPCR you approved was returned',
+            ));
+        }
     }
 
     /**
@@ -328,21 +357,61 @@ class IpcrWorkflow
         }
     }
 
-    private function saveRatings(Ipcr $ipcr, array $ratings): void
+    /** Roles that may change target ratings during review (VPAA and HR see them read-only). */
+    public const RATING_EDITORS = [Role::DepartmentHead, Role::Dean];
+
+    /**
+     * One shared rating per target: the employee's self-rating, which the Department Head
+     * and the Dean can change. Whoever changes it becomes its source; an unchanged value keeps
+     * its source. Fields that were not sent are left as they are.
+     */
+    private function saveRatings(Ipcr $ipcr, array $ratings, User $reviewer): void
     {
-        foreach ($ipcr->items()->get() as $item) {
-            if (! array_key_exists($item->id, $ratings)) {
-                continue;
-            }
-            $item->update([
-                'rating' => $ratings[$item->id]['rating'] ?? null,
-                'remarks' => $ratings[$item->id]['remarks'] ?? null,
-            ]);
+        if (! in_array($reviewer->role, self::RATING_EDITORS, true)) {
+            return;
         }
+        foreach ($ipcr->items()->get() as $item) {
+            $this->applyRating($item, $ratings[$item->id] ?? null, $reviewer->role->value);
+        }
+    }
+
+    /** Set a target's rating (and remarks, if sent), recording who changed the rating. */
+    public function applyRating(IpcrItem $item, ?array $values, string $source): void
+    {
+        if (! is_array($values)) {
+            return;
+        }
+        if (array_key_exists('rating', $values)) {
+            $rating = $values['rating'] === null || $values['rating'] === '' ? null : (int) $values['rating'];
+            if ($rating !== $item->rating) {
+                $item->rating = $rating;
+                $item->rating_role = $rating === null ? null : $source;
+            }
+        }
+        if (array_key_exists('remarks', $values)) {
+            $item->remarks = $values['remarks'];
+        }
+        $item->save();
     }
 
     /** The decision plus the per-target ratings and remarks as they stood when it was made. */
     private function recordDecision(Ipcr $ipcr, User $reviewer, string $action, ?string $remarks): void
+    {
+        $snapshot = $this->itemSnapshot($ipcr);
+
+        $ipcr->reviews()->create([
+            'user_id' => $reviewer->id,
+            'role' => $reviewer->role,
+            'action' => $action,
+            'remarks' => $remarks,
+            'item_ratings' => $snapshot,
+            // Approvals are signed with the reviewer's current e-signature; a return is not a signature.
+            'signature_path' => $action === 'returned' ? null : $reviewer->signature_path,
+        ]);
+    }
+
+    /** Each target as it is now (entries, rating, its source, remarks), numbered per section as on screen. */
+    public function itemSnapshot(Ipcr $ipcr): array
     {
         $snapshot = [];
         foreach ($ipcr->items()->get()->groupBy('section') as $section => $items) {
@@ -352,19 +421,17 @@ class IpcrWorkflow
                     'section' => $section,
                     'number' => $n + 1,
                     'indicator' => $item->indicator,
+                    'target' => $item->target,
+                    'added_by_employee' => $item->employee_target_key !== null,
+                    'actual_accomplishment' => $item->actual_accomplishment,
                     'rating' => $item->rating,
+                    'rated_by' => $item->rating_role,
                     'remarks' => $item->remarks,
                 ];
             }
         }
 
-        $ipcr->reviews()->create([
-            'user_id' => $reviewer->id,
-            'role' => $reviewer->role,
-            'action' => $action,
-            'remarks' => $remarks,
-            'item_ratings' => $snapshot,
-        ]);
+        return $snapshot;
     }
 
     /** Employee details as they are at submission, saved on the IPCR for reports and printed records. */
@@ -402,12 +469,16 @@ class IpcrWorkflow
 
     private function notifyReviewers(Ipcr $ipcr, Role $role): void
     {
+        // A resubmitted IPCR says so; the review page lists what changed since the previous submission.
+        $resubmitted = $ipcr->reviews()->reorder()->whereIn('action', ['submitted', 'resubmitted'])->latest('id')->value('action') === 'resubmitted';
         foreach ($this->reviewersFor($ipcr, $role) as $reviewer) {
             $reviewer->notify(new IpcrNotification(
-                'An IPCR is waiting for your review: '.$ipcr->user->name.' ('.$ipcr->period->name.').',
+                $resubmitted
+                    ? 'A corrected IPCR is waiting for your review: '.$ipcr->user->name.' ('.$ipcr->period->name.') was resubmitted. Open it to see what changed.'
+                    : 'An IPCR is waiting for your review: '.$ipcr->user->name.' ('.$ipcr->period->name.').',
                 $role->prefix().'.review',
                 ['ipcr' => $ipcr->id],
-                'An IPCR is waiting for your review',
+                $resubmitted ? 'A resubmitted IPCR is waiting for your review' : 'An IPCR is waiting for your review',
             ));
         }
     }

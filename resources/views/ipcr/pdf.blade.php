@@ -5,7 +5,7 @@
     <title>IPCR · {{ $ipcr->employeeName() }} · {{ $ipcr->period->name }}</title>
     <style>
         @page { margin: 0.4in; }
-        body { font-family: "DejaVu Sans", sans-serif; color: #28362B; font-size: 9pt; }
+        body { font-family: "DejaVu Sans", sans-serif; color: #1f2937; font-size: 9pt; }
         thead { display: table-header-group; }
         tr { page-break-inside: avoid; }
     </style>

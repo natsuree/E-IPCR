@@ -18,8 +18,10 @@
     <x-card title="Approval route">
         @include('ipcr.partials.timeline')
     </x-card>
+    @include('ipcr.partials.changes')
     @include('ipcr.partials.header')
     @include('ipcr.partials.sections', ['mode' => 'readonly'])
+    @include('ipcr.partials.mov')
     @if ($ipcr->status->value === 'completed')
         @include('ipcr.partials.final-rating')
     @endif

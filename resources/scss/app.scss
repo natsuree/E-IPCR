@@ -1,14 +1,17 @@
 // E-IPCR: Bootstrap 5 with the MMSU colours from the Figma design.
 
-$eipcr-green: #104D03;
-$eipcr-green-dark: #0b3802;
-$eipcr-gold: #E5BD21;
-$eipcr-page: #F4F5F4;
-$eipcr-border: #DFE5DF;
-$eipcr-text: #28362B;
-$eipcr-accent: #256A2B;
-$eipcr-soft: #EDF4EE;
-$eipcr-muted: #66736A;
+// MMSU palette, from www.mmsu.edu.ph (Tailwind green-900, yellow-700, yellow-500, yellow-300, gray).
+$eipcr-green: #14532d;
+$eipcr-green-dark: #0f3f22;
+$eipcr-gold: #eab308;
+$eipcr-gold-deep: #a16207;
+$eipcr-gold-light: #fde047;
+$eipcr-page: #f3f4f6;
+$eipcr-border: #e5e7eb;
+$eipcr-text: #1f2937;
+$eipcr-accent: #166534;
+$eipcr-soft: #f0fdf4;
+$eipcr-muted: #6b7280;
 
 // Bootstrap variable overrides
 $primary: $eipcr-accent;
@@ -18,7 +21,7 @@ $link-color: $eipcr-accent;
 $link-hover-color: $eipcr-green;
 $border-color: $eipcr-border;
 $secondary-color: $eipcr-muted;
-$font-family-sans-serif: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+$font-family-sans-serif: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 $font-size-base: .95rem;
 $input-btn-focus-color: rgba($eipcr-accent, .2);
 $form-check-input-checked-bg-color: $eipcr-accent;

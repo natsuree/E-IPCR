@@ -99,7 +99,7 @@ class IpcrAnalytics
             $query->where(function ($q) use ($period) {
                 $q->whereNotNull('ipcrs.id')->orWhere(fn ($eligible) => $eligible
                     ->whereNull('users.deleted_at')
-                    ->whereIn('users.role', [Role::Teaching->value, Role::NonTeaching->value])
+                    ->whereIn('users.role', array_map(fn (Role $r) => $r->value, Role::filingRoles()))
                     ->where('users.active', true)
                     ->when($period, fn ($w) => $w->where('users.created_at', '<=', $period->ends_on->copy()->endOfDay())));
             });

@@ -19,7 +19,7 @@ class IpcrReview extends Model
     /** Reviewer decisions; these carry per-target ratings. */
     public const DECISIONS = ['approved', 'returned', 'completed'];
 
-    protected $fillable = ['ipcr_id', 'user_id', 'role', 'action', 'remarks', 'item_ratings', 'created_at', 'updated_at'];
+    protected $fillable = ['ipcr_id', 'user_id', 'role', 'action', 'remarks', 'item_ratings', 'mov_url', 'signature_path', 'created_at', 'updated_at'];
 
     protected function casts(): array
     {
@@ -44,6 +44,12 @@ class IpcrReview extends Model
     public function isDecision(): bool
     {
         return in_array($this->action, self::DECISIONS, true);
+    }
+
+    /** Submissions keep the employee's self-ratings when there were any. */
+    public function isSubmission(): bool
+    {
+        return in_array($this->action, ['submitted', 'resubmitted'], true);
     }
 
     /** A decision saved before per-target ratings were recorded with each review. */

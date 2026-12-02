@@ -47,6 +47,72 @@
                     <button class="btn btn-primary">Change password</button>
                 </form>
             </x-card>
+
+            <x-card title="E-signature" id="signature">
+                @php($current = \App\Services\Signatures::dataUri($user->signature_path))
+                <p class="small text-secondary">
+                    Your e-signature is placed in the signatory block (screen, print preview and PDF) of every IPCR you submit or approve from now on.
+                    IPCRs you already signed keep the signature they were signed with. It is stored privately and only shown on those IPCRs.
+                </p>
+                @if ($current)
+                    <div class="border rounded p-2 mb-2 bg-white text-center">
+                        <img src="{{ $current }}" alt="Your current e-signature" style="max-height:80px; max-width:100%">
+                    </div>
+                    <div class="small text-secondary mb-3">Saved {{ $user->signature_updated_at?->format('M j, Y g:i A') }}</div>
+                @else
+                    <div class="notice-soft small mb-3">You have no e-signature yet. Without one, your name is printed without a signature.</div>
+                @endif
+
+                @if ($errors->hasAny(['signature', 'drawn', 'confirm']))
+                    <div class="alert alert-danger small">@foreach (['signature', 'drawn', 'confirm'] as $field)@error($field)<div>{{ $message }}</div>@enderror @endforeach</div>
+                @endif
+
+                <form method="POST" action="{{ route($user->routePrefix().'.profile.signature') }}" enctype="multipart/form-data" id="signature-form">
+                    @csrf
+                    <div class="mb-3">
+                        <label for="signature-file" class="form-label fw-semibold">Upload an image</label>
+                        <input type="file" id="signature-file" name="signature" accept="image/png,image/jpeg" class="form-control">
+                        <div class="form-text">PNG or JPG, up to 1 MB. A signature on white or transparent background works best.</div>
+                    </div>
+                    <div class="mb-2 fw-semibold">…or draw it</div>
+                    <canvas id="signature-pad" width="600" height="200" class="border rounded bg-white w-100" style="touch-action:none; cursor:crosshair; aspect-ratio:3/1" aria-label="Signature drawing pad"></canvas>
+                    <input type="hidden" name="drawn" id="signature-drawn">
+                    <button type="button" class="btn btn-sm btn-outline-secondary mt-2" id="signature-clear">Clear pad</button>
+                    <div class="form-check mt-3">
+                        <input class="form-check-input" type="checkbox" name="confirm" value="1" id="signature-confirm">
+                        <label class="form-check-label small" for="signature-confirm">This is my own signature, and I authorize E-IPCR to place it on the IPCRs I submit or approve.</label>
+                    </div>
+                    <button class="btn btn-primary mt-3">Save e-signature</button>
+                </form>
+                @if ($current)
+                    <form method="POST" action="{{ route($user->routePrefix().'.profile.signature.destroy') }}" class="mt-2" onsubmit="return confirm('Remove your e-signature? IPCRs you already signed keep it.')">
+                        @csrf
+                        @method('DELETE')
+                        <button class="btn btn-link text-danger p-0 small">Remove my e-signature</button>
+                    </form>
+                @endif
+            </x-card>
         </div>
     </div>
 @endsection
+
+@push('scripts')
+    <script>
+        // Signature pad: draw with mouse, pen or finger; the drawing is sent as a PNG only if something was drawn.
+        document.addEventListener('DOMContentLoaded', function () {
+            const canvas = document.getElementById('signature-pad');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#1b1b1b';
+            let drawing = false, drawn = false;
+            const point = (e) => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) * canvas.width / r.width, (e.clientY - r.top) * canvas.height / r.height]; };
+            canvas.addEventListener('pointerdown', (e) => { drawing = true; drawn = true; canvas.setPointerCapture(e.pointerId); ctx.beginPath(); ctx.moveTo(...point(e)); });
+            canvas.addEventListener('pointermove', (e) => { if (!drawing) return; ctx.lineTo(...point(e)); ctx.stroke(); });
+            ['pointerup', 'pointercancel'].forEach((t) => canvas.addEventListener(t, () => { drawing = false; }));
+            document.getElementById('signature-clear').addEventListener('click', () => { ctx.clearRect(0, 0, canvas.width, canvas.height); drawn = false; });
+            document.getElementById('signature-form').addEventListener('submit', () => {
+                document.getElementById('signature-drawn').value = drawn && !document.getElementById('signature-file').files.length ? canvas.toDataURL('image/png') : '';
+            });
+        });
+    </script>
+@endpush

@@ -12,12 +12,12 @@
         <div class="d-flex align-items-center gap-3 text-white mb-4">
             @include('partials.seal')
             <div>
-                <div class="brand-name">E-IPCR</div>
-                <div class="brand-sub">PERFORMANCE MANAGEMENT · MARIANO MARCOS STATE UNIVERSITY</div>
+                <div class="brand-name" style="font-size:1.4rem">Mariano Marcos State University</div>
+                <div class="brand-app">E-IPCR · INDIVIDUAL PERFORMANCE COMMITMENT AND REVIEW FOR TEACHING PERSONNEL</div>
             </div>
         </div>
         @yield('content')
-        <p class="text-center small text-secondary mt-3">Mariano Marcos State University · Batac City, Ilocos Norte</p>
+        <p class="text-center small text-secondary mt-3">Mariano Marcos State University · Brgy. 16-S Quiling Sur, City of Batac, Ilocos Norte 2906</p>
     </div>
 </main>
 @stack('scripts')

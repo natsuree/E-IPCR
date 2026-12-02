@@ -20,6 +20,7 @@
                     After you submit, you cannot edit the IPCR unless a reviewer returns it to you.
                     The route is Department Head → Dean/Director → VPAA → HR. HR gives the final approval.
                 </div>
+                @include('ipcr.partials.signature-note', ['verb' => 'submit it'])
                 @if ($blocked)
                     <div class="alert alert-warning" role="alert">
                         <i class="bi bi-exclamation-triangle me-1"></i> <strong>Your IPCR cannot be submitted yet.</strong> {{ $blocked }} Your entries are saved.

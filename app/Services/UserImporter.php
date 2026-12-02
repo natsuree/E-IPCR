@@ -124,17 +124,19 @@ class UserImporter
         $roleKey = self::ROLE_ALIASES[Str::lower($v['role'])] ?? null;
         $role = $roleKey ? Role::from($roleKey) : null;
         if (! $role) {
-            $errors[] = 'Role must be one of: '.implode(', ', Role::options()).'.';
+            $errors[] = 'Role must be one of: '.implode(', ', Role::assignable()).'.';
+        } elseif (! array_key_exists($role->value, Role::assignable())) {
+            $errors[] = 'E-IPCR covers teaching personnel only, so non-teaching accounts cannot be imported.';
         }
 
         $type = match (Str::lower(str_replace(' ', '', $v['employee_type']))) {
             'teaching' => 'teaching',
-            'non-teaching', 'nonteaching' => 'nonteaching',
+            'non-teaching', 'nonteaching' => in_array('nonteaching', Role::filingTypes(), true) ? 'nonteaching' : false,
             '' => null,
             default => false,
         };
         if ($type === false) {
-            $errors[] = 'Employee type must be Teaching or Non-teaching.';
+            $errors[] = in_array('nonteaching', Role::filingTypes(), true) ? 'Employee type must be Teaching or Non-teaching.' : 'Employee type must be Teaching (E-IPCR covers teaching personnel only).';
         } elseif ($role?->isEmployee() && $type !== null && $type !== $role->employeeType()) {
             $errors[] = "Employee type \"{$v['employee_type']}\" does not match the role {$role->label()}.";
         }

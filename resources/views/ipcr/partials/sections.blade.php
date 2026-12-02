@@ -1,11 +1,17 @@
 {{--
     The three function tables.
-    $mode: 'employee' (Actual Accomplishment and MOV link editable), 'review' (Rating and Remarks editable) or 'readonly'.
-    Inputs are named items[<id>][field]; the surrounding view supplies the <form>.
-    The MOV link sits below the remarks in each target's Remarks cell, in every mode.
-    In employee mode, an added target's Remove button submits a separate form (remove-target-<id>) that the view renders outside the main form.
+    $mode: 'employee' (accomplishment, and the self-rating on teaching IPCRs, editable),
+           'review' (rating editable when $canRate: Department Head and Dean) or 'readonly'.
+    There is one shared rating per target: the employee's self-rating, which the Department Head
+    and the Dean can change; the cell shows who set the current value.
+    The MOV link is one per IPCR (ipcr.partials.mov), not per target.
+    Per-target remarks are no longer entered; the column appears outside the review screen only
+    when an older record has some. Inputs are named items[<id>][field]; the view supplies the <form>.
 --}}
 @php($scale = $ipcr->template->scale())
+@php($canRate = $mode === 'employee' ? $ipcr->allowsSelfRating() : ($mode === 'review' && ($canRate ?? false)))
+@php($showRemarks = $mode !== 'review' && $ipcr->items->contains(fn ($i) => filled($i->remarks)))
+@php($selfRatings = $ipcr->submittedSelfRatings())
 @foreach ($ipcr->itemsBySection() as $section => $items)
     <x-card :title="\App\Models\Ipcr::SECTIONS[$section]" :id="$section" flush>
         <div class="table-responsive">
@@ -14,11 +20,11 @@
                 <tr>
                     <th style="width:3%">#</th>
                     <th style="width:14%">Program / outcome</th>
-                    <th style="width:19%">Performance indicator</th>
-                    <th style="width:18%">Target</th>
-                    <th style="width:24%">Actual accomplishment</th>
-                    <th style="width:9%">Rating</th>
-                    <th style="width:13%">Remarks</th>
+                    <th style="width:20%">Performance indicator</th>
+                    <th style="width:19%">Target</th>
+                    <th style="width:{{ $showRemarks ? 26 : 32 }}%">Actual accomplishment</th>
+                    <th style="width:12%">Rating</th>
+                    @if ($showRemarks)<th style="width:6%">Remarks</th>@endif
                 </tr>
                 </thead>
                 <tbody>
@@ -56,12 +62,12 @@
                                 {{ $item->actual_accomplishment ?: '—' }}
                             @endif
                         </td>
-                        <td>
-                            @if ($mode === 'review')
-                                <label class="visually-hidden" for="rating-{{ $item->id }}">Rating for {{ $label }}</label>
+                        <td class="rating-cell">
+                            @if ($canRate)
+                                <label class="visually-hidden" for="rating-{{ $item->id }}">{{ $mode === 'employee' ? 'Self-rating' : 'Rating' }} for {{ $label }}</label>
                                 <select id="rating-{{ $item->id }}" name="items[{{ $item->id }}][rating]" data-rating
                                         @class(['form-select form-select-sm', 'is-invalid' => $errors->has("items.{$item->id}.rating")])>
-                                    <option value="">Rate</option>
+                                    <option value="">{{ $mode === 'employee' ? 'Rate yourself' : 'Rate' }}</option>
                                     @foreach ($scale as $value => $scaleLabel)
                                         <option value="{{ $value }}" @selected((string) old("items.{$item->id}.rating", $item->rating) === (string) $value)>{{ $value }} – {{ $scaleLabel }}</option>
                                     @endforeach
@@ -73,29 +79,19 @@
                             @else
                                 <span class="text-secondary">Not rated</span>
                             @endif
-                        </td>
-                        <td class="remarks-cell">
-                            @if ($mode === 'review')
-                                <label class="visually-hidden" for="remarks-{{ $item->id }}">Remarks for {{ $label }}</label>
-                                <textarea id="remarks-{{ $item->id }}" name="items[{{ $item->id }}][remarks]" rows="2" class="form-control form-control-sm" style="min-width:150px">{{ old("items.{$item->id}.remarks", $item->remarks) }}</textarea>
-                            @else
-                                <div class="item-remarks">{{ $item->remarks ?: '—' }}</div>
+                            @if ($item->rating && $item->ratingSourceLabel())
+                                <div class="small text-secondary rating-source">Set by: {{ $item->ratingSourceLabel() }}</div>
                             @endif
-
-                            {{-- MOV link: below the remarks. --}}
-                            <div class="item-mov mt-2">
-                                @if ($mode === 'employee')
-                                    <label class="form-label small mb-1" for="mov-{{ $item->id }}">MOV link</label>
-                                    <input type="url" @class(['form-control form-control-sm', 'is-invalid' => $errors->has("items.{$item->id}.evidence_url")]) id="mov-{{ $item->id }}" name="items[{{ $item->id }}][evidence_url]" placeholder="https://" value="{{ old("items.{$item->id}.evidence_url", $item->evidence_url) }}">
-                                    @error("items.{$item->id}.evidence_url")<div class="invalid-feedback">{{ $message }}</div>@enderror
-                                @elseif ($item->evidence_url)
-                                    <a href="{{ $item->evidence_url }}" rel="noopener noreferrer" target="_blank" class="small"><i class="bi bi-link-45deg"></i> View MOV</a>
-                                @endif
-                            </div>
+                            @if (isset($selfRatings[$item->id]) && $selfRatings[$item->id] !== null && $selfRatings[$item->id] !== $item->rating)
+                                <div class="small text-warning-emphasis">Self-rating was {{ $selfRatings[$item->id] }}</div>
+                            @endif
                         </td>
+                        @if ($showRemarks)
+                            <td class="small">{{ $item->remarks ?: '—' }}</td>
+                        @endif
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="text-secondary">This template has no indicators in this section.</td></tr>
+                    <tr><td colspan="{{ $showRemarks ? 7 : 6 }}" class="text-secondary">This template has no indicators in this section.</td></tr>
                 @endforelse
                 </tbody>
             </table>

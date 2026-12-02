@@ -17,7 +17,8 @@ class UserRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user?->id)],
             'employee_id' => ['nullable', 'string', 'max:50', Rule::unique('users', 'employee_id')->ignore($user?->id)],
-            'role' => ['required', Rule::enum(Role::class)],
+            // Non-Teaching only to keep an existing non-teaching account as it is (teaching-only system).
+            'role' => ['required', Rule::enum(Role::class), Rule::in(array_keys(Role::assignable($user?->role)))],
             'designation' => ['nullable', 'string', 'max:255'],
             'position' => ['nullable', 'string', 'max:255'],
             'college_id' => [
@@ -42,6 +43,7 @@ class UserRequest extends FormRequest
             'college_id.exists' => 'Choose an active college or office.',
             'department_id.required' => 'A Department Head needs a department.',
             'email.unique' => 'Another account already uses this email.',
+            'role.in' => 'E-IPCR covers teaching personnel only. Choose Teaching Employee or a reviewer/administrator role.',
             'employee_id.unique' => 'Another account already uses this employee ID.',
         ];
     }

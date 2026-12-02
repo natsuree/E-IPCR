@@ -36,7 +36,7 @@ class UserImportTest extends TestCase
 
         $file = $this->csv([
             ['Ramon Cruz', 'ramon.cruz@mmsu.test', '2026-0101', 'Teaching Employee', 'Teaching', 'College of Engineering', 'Electrical Engineering'],
-            ['Liza Bautista', 'liza.bautista@mmsu.test', '2026-0102', 'Non-Teaching Employee', '', 'FO', ''],
+            ['Liza Bautista', 'liza.bautista@mmsu.test', '2026-0102', 'Teaching Employee', '', 'CCIS', 'Information Technology'],
             ['Duplicate Sofia', 'sofia.mendoza@mmsu.test', '', 'Teaching Employee', 'Teaching', 'College of Engineering', 'Computer Engineering'],
             ['Bad Role', 'bad.role@mmsu.test', '', 'Chancellor', '', 'College of Engineering', ''],
             ['No Unit', 'no.unit@mmsu.test', '', 'Teaching Employee', 'Teaching', 'College of Nowhere', ''],
@@ -54,7 +54,7 @@ class UserImportTest extends TestCase
             ->assertSee('Role must be one of')
             ->assertSee('was not found')
             ->assertSee('A Department Head needs a department.')
-            ->assertSee('does not match the role')
+            ->assertSee('Employee type must be Teaching (E-IPCR covers teaching personnel only).')
             ->assertSee('used twice in this file');
         $this->assertNull(User::where('email', 'ramon.cruz@mmsu.test')->first(), 'Nothing is saved at the preview step.');
 
@@ -64,8 +64,8 @@ class UserImportTest extends TestCase
         $liza = User::where('email', 'liza.bautista@mmsu.test')->firstOrFail();
         $this->assertSame('teaching', $ramon->employee_type);
         $this->assertSame('Electrical Engineering', $ramon->department->name);
-        $this->assertSame('Finance Office', $liza->college->name);
-        $this->assertSame('nonteaching', $liza->employee_type);
+        $this->assertSame('College of Computing and Information Sciences', $liza->college->name);
+        $this->assertSame('teaching', $liza->employee_type);
         $this->assertFalse(User::where('email', 'bad.role@mmsu.test')->exists());
         Notification::assertSentTo([$ramon, $liza], SetPasswordNotification::class);
         $this->assertDatabaseHas('audit_logs', ['event' => 'user.imported']);
