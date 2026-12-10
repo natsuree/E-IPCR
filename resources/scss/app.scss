@@ -6,18 +6,19 @@ $eipcr-green-dark: #0f3f22;
 $eipcr-gold: #eab308;
 $eipcr-gold-deep: #a16207;
 $eipcr-gold-light: #fde047;
-$eipcr-page: #f3f4f6;
-$eipcr-border: #e5e7eb;
+// Plain look like MMSU's MVLE (mvle4.mmsu.edu.ph): light grey page, white bars and cards, thin gold line.
+$eipcr-page: #f0f0f0;
+$eipcr-border: #dee2e6;
 $eipcr-text: #1f2937;
 $eipcr-accent: #166534;
 $eipcr-soft: #f0fdf4;
 $eipcr-muted: #6b7280;
 
 // Bootstrap variable overrides
-$primary: $eipcr-accent;
+$primary: $eipcr-green;
 $success: $eipcr-accent;
 $body-color: $eipcr-text;
-$link-color: $eipcr-accent;
+$link-color: $eipcr-green;
 $link-hover-color: $eipcr-green;
 $border-color: $eipcr-border;
 $secondary-color: $eipcr-muted;

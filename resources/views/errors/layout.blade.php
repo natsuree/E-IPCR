@@ -9,7 +9,7 @@
 <body>
 <main class="login-page">
     <div style="max-width: 520px; width: 100%">
-        <x-card :title="$__env->yieldContent('title')">
+        <x-card :title="html_entity_decode($__env->yieldContent('title'), ENT_QUOTES)">
             <p>@yield('message')</p>
             <p class="text-secondary small">@yield('hint')</p>
             @auth

@@ -71,7 +71,7 @@
 
             <div class="page-header d-flex flex-wrap align-items-start gap-3">
                 <div class="me-auto">
-                    <h1 class="page-title">@yield('heading', $__env->yieldContent('title', 'Dashboard'))</h1>
+                    <h1 class="page-title">{!! $__env->hasSection('heading') ? $__env->yieldContent('heading') : $__env->yieldContent('title', 'Dashboard') !!}</h1>
                     <p class="page-subtitle">@yield('subtitle')</p>
                 </div>
                 @yield('actions')

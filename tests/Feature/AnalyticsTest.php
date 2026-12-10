@@ -118,7 +118,7 @@ class AnalyticsTest extends TestCase
         $this->assertSame('Very Satisfactory', $summary['adjectival']);
         $this->assertSame(3, $summary['passed_head']);    // with HR + 2 completed
 
-        $page = $this->actingAs($this->head)->get(route('depthead.analytics'));
+        $page = $this->actingAs($this->head)->get(route('depthead.analytics', ['view' => 'employees']));
         $page->assertSee('Alpha One')->assertDontSee('Beta One')->assertDontSee('Zed One');
 
         // Passing another department (or college) is refused; their own is fine.
@@ -134,7 +134,7 @@ class AnalyticsTest extends TestCase
         $this->assertSame(3, $summary['completed']);
         $this->assertSame(4.0, $summary['average']);       // (4 + 3 + 5) / 3; Zed One's 1.00 is outside
 
-        $departments = $this->actingAs($this->dean)->get(route('dean.analytics'))->viewData('byDepartment');
+        $departments = $this->actingAs($this->dean)->get(route('dean.analytics', ['view' => 'departments']))->viewData('byDepartment');
         $this->assertSame(['Department A', 'Department B'], $departments->pluck('name')->all());
         $this->assertSame(1, $departments->firstWhere('name', 'Department B')['in_review']);
 
@@ -152,7 +152,7 @@ class AnalyticsTest extends TestCase
         $teaching = $this->summary($this->head, 'depthead.analytics', ['type' => 'teaching']);
         $this->assertSame(6, $teaching['employees']);
 
-        $searched = $this->actingAs($this->head)->get(route('depthead.analytics', ['q' => 'Alpha One', 'status' => 'completed']));
+        $searched = $this->actingAs($this->head)->get(route('depthead.analytics', ['q' => 'Alpha One', 'status' => 'completed', 'view' => 'employees']));
         $this->assertSame(1, $searched->viewData('summary')['employees']);
         $this->assertSame(1, $searched->viewData('table')->total());
     }
@@ -250,13 +250,16 @@ class AnalyticsTest extends TestCase
         $daniel = User::where('email', 'daniel.ramos@mmsu.test')->first();
         $elena = User::where('email', 'elena.flores@mmsu.test')->first();
 
-        $this->actingAs($daniel)->get(route('depthead.analytics'))->assertOk()
-            ->assertSee('Submission progress')->assertSee('Five lowest-rated indicators')->assertSee('Your review step')
-            ->assertSee('Latest return remarks')->assertSee('Not yet submitted')->assertDontSee('Department comparison');
+        // Each section is its own tab under the filters.
+        $tab = fn (User $user, string $route, string $view) => $this->actingAs($user)->get(route($route, ['view' => $view]))->assertOk();
+        $tab($daniel, 'depthead.analytics', 'overview')->assertSee('Submission progress')->assertSee('Status distribution')->assertDontSee('Five lowest-rated indicators');
+        $tab($daniel, 'depthead.analytics', 'ratings')->assertSee('Five lowest-rated indicators')->assertDontSee('Submission progress');
+        $tab($daniel, 'depthead.analytics', 'review')->assertSee('Your review step')->assertSee('Latest return remarks');
+        $tab($daniel, 'depthead.analytics', 'not-submitted')->assertSee('Not yet submitted');
+        $tab($daniel, 'depthead.analytics', 'overview')->assertDontSee('view=departments', false);
 
-        $response = $this->actingAs($elena)->get(route('dean.analytics'));
-        $response->assertOk()->assertSee('Department comparison')->assertSee('Civil Engineering');
-        $this->assertGreaterThanOrEqual(3, $response->viewData('trends')->count());
+        $tab($elena, 'dean.analytics', 'departments')->assertSee('Department comparison')->assertSee('Information Technology');
+        $this->assertGreaterThanOrEqual(3, $tab($elena, 'dean.analytics', 'trends')->viewData('trends')->count());
     }
 
     public function test_page_stays_fast_with_500_employees_in_a_college(): void

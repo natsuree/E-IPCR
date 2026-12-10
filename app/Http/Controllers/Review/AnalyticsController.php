@@ -33,26 +33,47 @@ class AnalyticsController extends Controller
             ]);
         }
 
-        $table = $analytics->employeeTable($filters['status'] ?? null, $filters['q'] ?? null, $filters['sort'] ?? 'name', $filters['dir'] ?? 'asc')
-            ->paginate(20, pageName: 'page')->withQueryString()->fragment('employees');
+        $summary = $analytics->summary();
+        $isDean = $user->role === Role::Dean;
+        $showDepartments = $isDean && ! $analytics->scope->isDepartment();
+
+        // One section at a time, chosen with the tabs under the filters (?view=…).
+        $tabs = [
+            'overview' => ['Overview', 'speedometer2', null],
+            'ratings' => ['Ratings', 'star-half', null],
+            'performance' => ['Performance', 'trophy', null],
+            'trends' => ['Trends', 'graph-up', null],
+            'review' => ['My review step', 'inbox', null],
+        ] + ($showDepartments ? ['departments' => ['Departments', 'diagram-3', null]] : []) + [
+            'employees' => ['Employees', 'people', $summary['employees']],
+            'not-submitted' => ['Not submitted', 'hourglass-split', $summary['not_submitted']],
+        ];
+        $view = array_key_exists($filters['view'] ?? '', $tabs) ? $filters['view'] : 'overview';
+
+        // Only the open tab's figures are computed.
+        $data = match ($view) {
+            'overview' => ['daysToDeadline' => $analytics->daysToDeadline()],
+            'ratings' => ['ratings' => $analytics->ratingDistribution(), 'sections' => $analytics->sectionAverages(), 'lowest' => $analytics->lowestIndicators()],
+            'performance' => ['performers' => $analytics->performers()],
+            'trends' => ['trends' => $analytics->trends()],
+            'review' => ['performance' => $analytics->reviewPerformance($user->role)],
+            'departments' => ['byDepartment' => $analytics->groupedProgress('department')],
+            'employees' => ['table' => $analytics->employeeTable($filters['status'] ?? null, $filters['q'] ?? null, $filters['sort'] ?? 'name', $filters['dir'] ?? 'asc')
+                ->paginate(20, pageName: 'page')->withQueryString()],
+            'not-submitted' => ['notSubmitted' => $analytics->notSubmitted()->paginate(20, pageName: 'missing_page')->withQueryString()],
+        };
 
         return view('review.analytics', [
             'analytics' => $analytics,
             'period' => $analytics->period,
-            'summary' => $analytics->summary(),
+            'summary' => $summary,
             'filters' => $filters,
             'periods' => RatingPeriod::orderByDesc('starts_on')->get(),
-            'departments' => $user->role === Role::Dean ? Department::where('college_id', $user->college_id)->orderBy('name')->get() : collect(),
-            'isDean' => $user->role === Role::Dean,
-            'ratings' => $analytics->ratingDistribution(),
-            'sections' => $analytics->sectionAverages(),
-            'lowest' => $analytics->lowestIndicators(),
-            'trends' => $analytics->trends(),
-            'performance' => $analytics->reviewPerformance($user->role),
-            'byDepartment' => $user->role === Role::Dean && ! $analytics->scope->isDepartment() ? $analytics->groupedProgress('department') : collect(),
-            'table' => $table,
-            'notSubmitted' => $analytics->notSubmitted()->paginate(10, pageName: 'missing_page')->withQueryString()->fragment('not-submitted'),
-            'daysToDeadline' => $analytics->daysToDeadline(),
+            'departments' => $isDean ? Department::where('college_id', $user->college_id)->orderBy('name')->get() : collect(),
+            'isDean' => $isDean,
+            'tabs' => $tabs,
+            'view' => $view,
+            ...$data,
         ]);
     }
 

@@ -28,7 +28,7 @@ class RoleAccessTest extends TestCase
     {
         $expected = [
             'sofia.mendoza@mmsu.test' => 'employee.dashboard',
-            'luis.navarro@mmsu.test' => 'employee.dashboard',
+            'nada.gonan@mmsu.test' => 'employee.dashboard',
             'daniel.ramos@mmsu.test' => 'depthead.dashboard',
             'elena.flores@mmsu.test' => 'dean.dashboard',
             'andrea.cruz@mmsu.test' => 'vpaa.dashboard',
@@ -77,7 +77,7 @@ class RoleAccessTest extends TestCase
     {
         $pages = [
             'Sofia' => ['employee.dashboard', 'employee.ipcrs.index', 'employee.ipcrs.current', 'employee.tracking', 'employee.notifications', 'employee.profile'],
-            'Luis' => ['employee.dashboard', 'employee.ipcrs.index', 'employee.tracking'],
+            'Nada' => ['employee.dashboard', 'employee.ipcrs.index', 'employee.tracking'],
             'Daniel' => ['depthead.dashboard', 'depthead.queue', 'depthead.records', 'depthead.notifications', 'depthead.profile'],
             'Elena' => ['dean.dashboard', 'dean.queue', 'dean.records', 'dean.analytics', 'dean.notifications', 'dean.profile'],
             'Mika' => ['hr.dashboard', 'hr.queue', 'hr.records', 'hr.templates', 'hr.periods.index', 'hr.reports', 'hr.settings', 'hr.notifications', 'hr.profile'],

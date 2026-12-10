@@ -185,13 +185,13 @@ class AuditFixesTest extends TestCase
         $this->assertSame(IpcrStatus::Submitted, $ipcr->status);
         $this->assertFalse(Ipcr::stalled()->whereKey($ipcr->id)->exists());
 
-        // The only Computer Engineering Department Head is deactivated after Diana submitted.
+        // The only Information Technology Department Head is deactivated after Diana submitted.
         $this->user('Daniel')->update(['active' => false]);
         $this->assertTrue(Ipcr::stalled()->whereKey($ipcr->id)->exists());
 
         $this->actingAs($this->user('Mika'))->get(route('hr.dashboard'))->assertOk()
             ->assertSee('IPCRs waiting for a reviewer to be assigned')->assertSee('Diana Torres')
-            ->assertSee('No active Department Head (other than the IPCR owner) is assigned to Computer Engineering');
+            ->assertSee('No active Department Head (other than the IPCR owner) is assigned to Information Technology');
         $this->actingAs($this->user('Alex'))->get(route('admin.dashboard'))->assertOk()
             ->assertSee('IPCRs waiting for a reviewer to be assigned')->assertSee(route('admin.users.edit', $diana), false);
         $this->actingAs($diana)->get(route('employee.tracking', ['ipcr' => $ipcr->id]))->assertOk()
@@ -203,11 +203,11 @@ class AuditFixesTest extends TestCase
     public function test_approval_is_refused_when_the_next_stage_has_no_reviewer(): void
     {
         $ipcr = $this->currentIpcr($this->user('Diana'));
-        $this->user('Elena')->update(['active' => false]); // the only College of Engineering Dean
+        $this->user('Elena')->update(['active' => false]); // the only College of Computing and Information Sciences Dean
 
         $this->actingAs($this->user('Daniel'))->from(route('depthead.review', $ipcr))
             ->post(route('depthead.review.decide', $ipcr), ['action' => 'approve', 'items' => $this->ratings($ipcr, 4)])
-            ->assertSessionHasErrors(['ipcr' => 'This IPCR cannot be forwarded yet. No active Dean/Director (other than the IPCR owner) is assigned to College of Engineering. The Administrator must assign one under Users. Your ratings were not saved; you can still return it to the employee.']);
+            ->assertSessionHasErrors(['ipcr' => 'This IPCR cannot be forwarded yet. No active Dean/Director (other than the IPCR owner) is assigned to College of Computing and Information Sciences. The Administrator must assign one under Users. Your ratings were not saved; you can still return it to the employee.']);
         $this->assertSame(IpcrStatus::Submitted, $ipcr->fresh()->status);
         $this->assertSame(0, $ipcr->items()->whereNotNull('rating')->count());
     }
@@ -262,7 +262,7 @@ class AuditFixesTest extends TestCase
         $ipcr->refresh();
         $this->assertNotNull($ipcr->snapshot_taken_at);
         $this->assertSame('Sofia Mendoza', $ipcr->snapshot_name);
-        $this->assertSame('Computer Engineering', $ipcr->snapshot_department_name);
+        $this->assertSame('Information Technology', $ipcr->snapshot_department_name);
         $this->assertSame('teaching', $ipcr->snapshot_employee_type);
 
         // Later account changes: new name, position and department.
@@ -270,11 +270,11 @@ class AuditFixesTest extends TestCase
         $sofia->update(['name' => 'Sofia Mendoza-Cruz', 'position' => 'Instructor II', 'department_id' => $civil->id]);
 
         $this->actingAs($sofia)->get(route('employee.ipcrs.print', $ipcr))->assertOk()
-            ->assertSee('Sofia Mendoza</strong>, Instructor I of College of Engineering · Computer Engineering', false)
+            ->assertSee('Sofia Mendoza</strong>, Instructor I of College of Computing and Information Sciences · Information Technology', false)
             ->assertDontSee('Sofia Mendoza-Cruz');
-        $daniel = $this->actingAs($this->user('Daniel'))->get(route('depthead.analytics'));
+        $daniel = $this->actingAs($this->user('Daniel'))->get(route('depthead.analytics', ['view' => 'employees']));
         $this->assertTrue(collect($daniel->viewData('table')->items())->contains('name', 'Sofia Mendoza'));
-        $ivan = $this->actingAs($this->user('Ivan'))->get(route('depthead.analytics'));
+        $ivan = $this->actingAs($this->user('Ivan'))->get(route('depthead.analytics', ['view' => 'employees']));
         $this->assertFalse(collect($ivan->viewData('table')->items())->contains('id', $sofia->id));
 
         // Older records without saved details say so (simulate a record submitted before the upgrade).
@@ -512,7 +512,7 @@ class AuditFixesTest extends TestCase
         // The Department Head sees her ratings preselected and changes one.
         $daniel = $this->user('Daniel');
         $this->actingAs($daniel)->get(route('depthead.review', $ipcr))->assertOk()
-            ->assertSee('name="items['.$a->id.'][rating]"', false)->assertSee('<option value="5" selected>', false);
+            ->assertSee('name="items['.$a->id.'][rating]"', false)->assertSee('id="rating-'.$a->id.'-5" value="5" autocomplete="off" data-label="Outstanding" checked', false);
         $headRatings = $ipcr->items()->get()->mapWithKeys(fn ($i) => [$i->id => ['rating' => $i->id === $a->id ? 3 : 5]])->all();
         $this->actingAs($daniel)->post(route('depthead.review.decide', $ipcr), ['action' => 'approve', 'items' => $headRatings])->assertSessionHasNoErrors();
         $this->assertSame([3, 'depthead'], [$a->fresh()->rating, $a->fresh()->rating_role]);

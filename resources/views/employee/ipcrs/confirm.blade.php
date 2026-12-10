@@ -34,6 +34,7 @@
                     </form>
                 </div>
             </x-card>
+            @include('ipcr.partials.signature-upload')
         </div>
     </div>
 @endsection

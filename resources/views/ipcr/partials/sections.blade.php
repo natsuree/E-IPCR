@@ -22,8 +22,8 @@
                     <th style="width:14%">Program / outcome</th>
                     <th style="width:20%">Performance indicator</th>
                     <th style="width:19%">Target</th>
-                    <th style="width:{{ $showRemarks ? 26 : 32 }}%">Actual accomplishment</th>
-                    <th style="width:12%">Rating</th>
+                    <th style="width:{{ $showRemarks ? 22 : 28 }}%">Actual accomplishment</th>
+                    <th style="width:16%">Rating</th>
                     @if ($showRemarks)<th style="width:6%">Remarks</th>@endif
                 </tr>
                 </thead>
@@ -64,15 +64,19 @@
                         </td>
                         <td class="rating-cell">
                             @if ($canRate)
-                                <label class="visually-hidden" for="rating-{{ $item->id }}">{{ $mode === 'employee' ? 'Self-rating' : 'Rating' }} for {{ $label }}</label>
-                                <select id="rating-{{ $item->id }}" name="items[{{ $item->id }}][rating]" data-rating
-                                        @class(['form-select form-select-sm', 'is-invalid' => $errors->has("items.{$item->id}.rating")])>
-                                    <option value="">{{ $mode === 'employee' ? 'Rate yourself' : 'Rate' }}</option>
-                                    @foreach ($scale as $value => $scaleLabel)
-                                        <option value="{{ $value }}" @selected((string) old("items.{$item->id}.rating", $item->rating) === (string) $value)>{{ $value }} – {{ $scaleLabel }}</option>
-                                    @endforeach
-                                </select>
-                                @error("items.{$item->id}.rating")<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                {{-- One wide button per rating, highest first, each showing its number and meaning. Not a dropdown. --}}
+                                @php($chosen = (string) old("items.{$item->id}.rating", $item->rating))
+                                <fieldset class="rating-choice" @error("items.{$item->id}.rating") aria-invalid="true" aria-describedby="rating-error-{{ $item->id }}" @enderror>
+                                    <legend class="visually-hidden">{{ $mode === 'employee' ? 'Self-rating' : 'Rating' }} for {{ $label }}</legend>
+                                    @if ($chosen === '')<div class="small text-secondary rating-hint">{{ $mode === 'employee' ? 'Rate yourself' : 'Choose a rating' }}</div>@endif
+                                    <div @class(['rating-buttons', 'is-invalid' => $errors->has("items.{$item->id}.rating")]) role="group">
+                                        @foreach (collect($scale)->sortKeysDesc() as $value => $scaleLabel)
+                                            <input type="radio" class="btn-check" name="items[{{ $item->id }}][rating]" id="rating-{{ $item->id }}-{{ $value }}" value="{{ $value }}" autocomplete="off" data-label="{{ $scaleLabel }}" @checked($chosen === (string) $value)>
+                                            <label class="btn rating-option" for="rating-{{ $item->id }}-{{ $value }}" title="{{ $value }} – {{ $scaleLabel }}"><span class="rating-num">{{ $value }}</span><span class="rating-label">{{ $scaleLabel }}</span></label>
+                                        @endforeach
+                                    </div>
+                                </fieldset>
+                                @error("items.{$item->id}.rating")<div class="text-danger small" id="rating-error-{{ $item->id }}">{{ $message }}</div>@enderror
                             @elseif ($item->rating)
                                 <span class="fw-semibold">{{ $item->rating }}</span>
                                 <div class="small text-secondary">{{ $scale[$item->rating] ?? '' }}</div>
@@ -98,3 +102,16 @@
         </div>
     </x-card>
 @endforeach
+
+@once
+    @push('scripts')
+        <script>
+            // Once a rating is picked, the "Rate yourself" hint goes away.
+            document.addEventListener('change', function (e) {
+                const input = e.target;
+                if (!input.matches || !input.matches('.rating-buttons .btn-check')) return;
+                input.closest('.rating-choice')?.querySelector('.rating-hint')?.remove();
+            });
+        </script>
+    @endpush
+@endonce

@@ -28,21 +28,21 @@ class DemoDataSeeder extends Seeder
 {
     /** [name, email, role, position, college, department] */
     public const PEOPLE = [
-        ['Sofia Mendoza', 'sofia.mendoza@mmsu.test', Role::Teaching, 'Instructor I', 'College of Engineering', 'Computer Engineering'],
-        ['Luis Navarro', 'luis.navarro@mmsu.test', Role::Teaching, 'Instructor I', 'College of Computing and Information Sciences', 'Information Technology'],
-        ['Daniel Ramos', 'daniel.ramos@mmsu.test', Role::DepartmentHead, 'Department Head, Computer Engineering', 'College of Engineering', 'Computer Engineering'],
-        ['Elena Flores', 'elena.flores@mmsu.test', Role::Dean, 'Dean, College of Engineering', 'College of Engineering', null],
+        ['Sofia Mendoza', 'sofia.mendoza@mmsu.test', Role::Teaching, 'Instructor I', 'College of Computing and Information Sciences', 'Information Technology'],
+        ['Nada Gonan', 'nada.gonan@mmsu.test', Role::Teaching, 'Instructor I', 'College of Computing and Information Sciences', 'Information Technology'],
+        ['Daniel Ramos', 'daniel.ramos@mmsu.test', Role::DepartmentHead, 'Department Head, Information Technology', 'College of Computing and Information Sciences', 'Information Technology'],
+        ['Elena Flores', 'elena.flores@mmsu.test', Role::Dean, 'Dean, College of Computing and Information Sciences', 'College of Computing and Information Sciences', null],
         ['Mika Santos', 'mika.santos@mmsu.test', Role::Hr, 'Human Resource Management Officer', 'Human Resource Management Office', null],
         ['Alex Rivera', 'alex.rivera@mmsu.test', Role::Admin, 'System Administrator', null, null],
-        ['Diana Torres', 'diana.torres@mmsu.test', Role::Teaching, 'Assistant Professor II', 'College of Engineering', 'Computer Engineering'],
-        ['Leo Pascual', 'leo.pascual@mmsu.test', Role::Teaching, 'Instructor II', 'College of Engineering', 'Computer Engineering'],
-        ['Mia Domingo', 'mia.domingo@mmsu.test', Role::Teaching, 'Instructor I', 'College of Engineering', 'Computer Engineering'],
+        ['Diana Torres', 'diana.torres@mmsu.test', Role::Teaching, 'Assistant Professor II', 'College of Computing and Information Sciences', 'Information Technology'],
+        ['Leo Pascual', 'leo.pascual@mmsu.test', Role::Teaching, 'Instructor II', 'College of Computing and Information Sciences', 'Information Technology'],
+        ['Mia Domingo', 'mia.domingo@mmsu.test', Role::Teaching, 'Instructor I', 'College of Computing and Information Sciences', 'Information Technology'],
         ['Nina Aquino', 'nina.aquino@mmsu.test', Role::Teaching, 'Assistant Professor I', 'College of Engineering', 'Civil Engineering'],
         ['Bea Fernandez', 'bea.fernandez@mmsu.test', Role::Teaching, 'Instructor III', 'College of Arts and Sciences', 'Mathematics'],
         ['Grace Abad', 'grace.abad@mmsu.test', Role::Teaching, 'Assistant Professor I', 'College of Business, Economics and Accountancy', 'Accountancy'],
-        ['Carlo Reyes', 'carlo.reyes@mmsu.test', Role::Teaching, 'Instructor II', 'College of Engineering', 'Computer Engineering'],
-        ['Ana Lim', 'ana.lim@mmsu.test', Role::Teaching, 'Assistant Professor I', 'College of Engineering', 'Computer Engineering'],
-        ['Paolo Garcia', 'paolo.garcia@mmsu.test', Role::Teaching, 'Instructor I', 'College of Engineering', 'Computer Engineering'],
+        ['Carlo Reyes', 'carlo.reyes@mmsu.test', Role::Teaching, 'Instructor II', 'College of Computing and Information Sciences', 'Information Technology'],
+        ['Ana Lim', 'ana.lim@mmsu.test', Role::Teaching, 'Assistant Professor I', 'College of Computing and Information Sciences', 'Information Technology'],
+        ['Paolo Garcia', 'paolo.garcia@mmsu.test', Role::Teaching, 'Instructor I', 'College of Computing and Information Sciences', 'Information Technology'],
         ['Marco Villanueva', 'marco.villanueva@mmsu.test', Role::Teaching, 'Instructor I', 'College of Engineering', 'Civil Engineering'],
         ['Joy Castillo', 'joy.castillo@mmsu.test', Role::Teaching, 'Associate Professor I', 'College of Engineering', 'Civil Engineering'],
         ['Teresa Uy', 'teresa.uy@mmsu.test', Role::Teaching, 'Instructor III', 'College of Engineering', 'Electrical Engineering'],
@@ -54,8 +54,8 @@ class DemoDataSeeder extends Seeder
         ['Cora Diaz', 'cora.diaz@mmsu.test', Role::Dean, 'Dean', 'College of Arts and Sciences', null],
         ['Pia Luna', 'pia.luna@mmsu.test', Role::DepartmentHead, 'Department Head', 'College of Business, Economics and Accountancy', 'Accountancy'],
         ['Lito Paz', 'lito.paz@mmsu.test', Role::Dean, 'Dean', 'College of Business, Economics and Accountancy', null],
-        ['Gina Diaz', 'gina.diaz@mmsu.test', Role::DepartmentHead, 'Department Head', 'College of Computing and Information Sciences', 'Information Technology'],
-        ['Enzo Lim', 'enzo.lim@mmsu.test', Role::Dean, 'Dean', 'College of Computing and Information Sciences', null],
+        ['Gina Diaz', 'gina.diaz@mmsu.test', Role::DepartmentHead, 'Department Head', 'College of Computing and Information Sciences', 'Computer Science'],
+        ['Enzo Lim', 'enzo.lim@mmsu.test', Role::Dean, 'Dean, College of Engineering', 'College of Engineering', null],
         ['Andrea Cruz', 'andrea.cruz@mmsu.test', Role::Vpaa, 'Vice President for Academic Affairs', null, null],
     ];
 
@@ -140,7 +140,7 @@ class DemoDataSeeder extends Seeder
         foreach ([
             [$p2025a, ['Sofia Mendoza', 'Diana Torres', 'Carlo Reyes', 'Marco Villanueva', 'Teresa Uy']],
             [$p2025b, ['Sofia Mendoza', 'Diana Torres', 'Nina Aquino', 'Grace Abad', 'Carlo Reyes', 'Ana Lim*', 'Joy Castillo', 'Teresa Uy', 'Paolo Garcia']],
-            [$p2026a, ['Sofia Mendoza', 'Diana Torres', 'Leo Pascual', 'Nina Aquino', 'Bea Fernandez', 'Luis Navarro', 'Carlo Reyes*', 'Ana Lim', 'Marco Villanueva*', 'Joy Castillo', 'Allan Ong', 'Paolo Garcia']],
+            [$p2026a, ['Sofia Mendoza', 'Diana Torres', 'Leo Pascual', 'Nina Aquino', 'Bea Fernandez', 'Nada Gonan', 'Carlo Reyes*', 'Ana Lim', 'Marco Villanueva*', 'Joy Castillo', 'Allan Ong', 'Paolo Garcia']],
         ] as [$period, $names]) {
             foreach ($names as $i => $name) {
                 $returnOnce = str_ends_with($name, '*');
@@ -159,7 +159,7 @@ class DemoDataSeeder extends Seeder
         $this->runFlow($this->user('Nina Aquino'), $current, $oct(5), 'returned', 'Please state the number of students and sections handled under Core Functions, and list the trainings you attended under Support Functions.');
         $this->runFlow($this->user('Grace Abad'), $current, $oct(8), 'with_hr');
         $this->runFlow($this->user('Bea Fernandez'), $current, $oct(9), 'with_hr');
-        $this->runFlow($this->user('Luis Navarro'), $current, $oct(12), 'draft');
+        $this->runFlow($this->user('Nada Gonan'), $current, $oct(12), 'draft');
         $this->runFlow($this->user('Carlo Reyes'), $current, $oct(10), 'submitted');
         $this->runFlow($this->user('Ana Lim'), $current, $oct(3), 'returned', 'Please list the instructional materials you developed and the courses they are for.', Role::DepartmentHead);
         $this->runFlow($this->user('Paolo Garcia'), $current, Carbon::create(2026, 9, 24, 9), 'completed', returnOnce: true);

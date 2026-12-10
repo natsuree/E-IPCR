@@ -68,12 +68,12 @@ class ESignatureTest extends TestCase
                 ->assertSee('Your current e-signature')->assertSee('data:image/png;base64,', false);
         }
 
-        $luis = $this->user('Luis');
-        $this->actingAs($luis)->post(route('employee.profile.signature'), ['drawn' => $this->drawnPng(), 'confirm' => '1'])->assertSessionHasNoErrors();
-        $this->assertNotNull($luis->fresh()->signature_path);
+        $nada = $this->user('Nada');
+        $this->actingAs($nada)->post(route('employee.profile.signature'), ['drawn' => $this->drawnPng(), 'confirm' => '1'])->assertSessionHasNoErrors();
+        $this->assertNotNull($nada->fresh()->signature_path);
         $this->assertTrue(AuditLog::where('event', 'user.signature_set')->exists());
         // The file is never in the public folder, and the path is not exposed in JSON.
-        $this->assertArrayNotHasKey('signature_path', $luis->fresh()->toArray());
+        $this->assertArrayNotHasKey('signature_path', $nada->fresh()->toArray());
     }
 
     public function test_bad_or_unconfirmed_signatures_are_refused(): void

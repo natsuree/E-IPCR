@@ -20,6 +20,8 @@ class AnalyticsFilterRequest extends FormRequest
             'q' => ['nullable', 'string', 'max:100'],
             'sort' => ['nullable', Rule::in(array_keys(IpcrAnalytics::SORTS))],
             'dir' => ['nullable', Rule::in(['asc', 'desc'])],
+            // Which tab of the analytics/reports page to show (one section at a time).
+            'view' => ['nullable', 'string', 'max:20', 'regex:/^[a-z-]+$/'],
         ];
     }
 

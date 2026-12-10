@@ -7,7 +7,8 @@
     $route = $prefix.'.analytics';
     $counts = $summary['counts'];
     $pct = fn (int $n) => $analytics->percent($n);
-    $exportFilters = array_diff_key($filters, array_flip(['page', 'missing_page']));
+    $exportFilters = array_diff_key($filters, array_flip(['page', 'missing_page', 'view']));
+    $showType = count(\App\Enums\Role::filingTypes()) > 1;
 @endphp
 
 @section('actions')
@@ -19,9 +20,11 @@
 
 @section('content')
     @if ($period && ! $period->roster_set_at)<p class="small text-secondary">Provisional roster based on active employee accounts. HR can confirm period assignments in Rating Periods.</p>@endif
+
     {{-- Filters --}}
     <x-card title="Filters" class="no-print">
         <form method="GET" action="{{ route($route) }}" class="row g-3 align-items-end">
+            <input type="hidden" name="view" value="{{ $view }}">
             <div class="col-md-3">
                 <label for="period" class="form-label small fw-semibold">Rating period</label>
                 <select id="period" name="period" class="form-select">
@@ -30,14 +33,16 @@
                     @endforeach
                 </select>
             </div>
-            <div class="col-md-2">
-                <label for="type" class="form-label small fw-semibold">Employee type</label>
-                <select id="type" name="type" class="form-select">
-                    <option value="">All</option>
-                    <option value="teaching" @selected(($filters['type'] ?? null) === 'teaching')>Teaching</option>
-                    @if (in_array('nonteaching', \App\Enums\Role::filingTypes(), true))<option value="nonteaching" @selected(($filters['type'] ?? null) === 'nonteaching')>Non-teaching</option>@endif
-                </select>
-            </div>
+            @if ($showType)
+                <div class="col-md-2">
+                    <label for="type" class="form-label small fw-semibold">Employee type</label>
+                    <select id="type" name="type" class="form-select">
+                        <option value="">All</option>
+                        <option value="teaching" @selected(($filters['type'] ?? null) === 'teaching')>Teaching</option>
+                        <option value="nonteaching" @selected(($filters['type'] ?? null) === 'nonteaching')>Non-teaching</option>
+                    </select>
+                </div>
+            @endif
             @if ($isDean)
                 <div class="col-md-3">
                     <label for="department" class="form-label small fw-semibold">Department</label>
@@ -58,22 +63,24 @@
                     @endforeach
                 </select>
             </div>
-            <div class="col-md-2">
+            <div class="col-md-3">
                 <label for="q" class="form-label small fw-semibold">Employee</label>
                 <input id="q" name="q" class="form-control" placeholder="Name or ID" value="{{ $filters['q'] ?? '' }}">
             </div>
-            <div class="col-12 d-flex gap-2">
+            <div class="col-12 d-flex flex-wrap gap-2">
                 <button class="btn btn-primary">Apply filters</button>
-                <a href="{{ route($route) }}" class="btn btn-outline-secondary">Clear</a>
-                <span class="small text-secondary align-self-center ms-2">The address bar keeps these filters, so you can bookmark or share this view with someone in the same unit.</span>
+                <a href="{{ route($route, ['view' => $view]) }}" class="btn btn-outline-secondary">Clear</a>
+                <span class="small text-secondary align-self-center ms-2">The address bar keeps these filters and the open section, so you can bookmark or share this view with someone in the same unit.</span>
             </div>
         </form>
     </x-card>
 
+    {{-- Section tabs: one part of the analytics at a time. --}}
+    @include('partials.analytics-tabs')
+
     @if (! $period)
         <div class="empty-state notice-soft"><i class="bi bi-calendar-x"></i>No rating period has been set up yet.</div>
-    @else
-        {{-- 1. Summary --}}
+    @elseif ($view === 'overview')
         <div class="row g-3 mb-2">
             <div class="col-6 col-md-4 col-xl-2"><x-stat label="Employees" :value="$summary['employees']" :hint="$analytics->scope->label" /></div>
             <div class="col-6 col-md-4 col-xl-2"><x-stat label="Submitted" :value="$summary['submitted']" :hint="$pct($summary['submitted']).'% of employees'" /></div>
@@ -87,12 +94,11 @@
             </div>
         </div>
         <p class="small text-secondary mb-4">
-            Percentages are out of all {{ $summary['employees'] }} employees in {{ $analytics->scope->label }}{{ ($filters['type'] ?? null) ? ' ('.($filters['type'] === 'teaching' ? 'Teaching' : 'Non-teaching').')' : '' }}, not just those who submitted.
+            Percentages are out of all {{ $summary['employees'] }} employees in {{ $analytics->scope->label }}, not just those who submitted.
             Status and name filters apply to the figures and employee list.
             Average ratings count completed IPCRs only and use the rating stored when HR approved each one.
         </p>
 
-        {{-- 2. Submission and status --}}
         <div class="row g-4">
             <div class="col-xl-8">
                 <x-card title="Submission progress · {{ $period->name }}">
@@ -139,19 +145,22 @@
                             ({{ $period->submission_deadline->format('F j, Y') }}).
                         </p>
                         @if ($daysToDeadline < 0 && $summary['not_submitted'] > 0)
-                            <p class="small text-danger mb-0"><i class="bi bi-exclamation-triangle"></i> {{ $summary['not_submitted'] }} employee(s) have not submitted.</p>
+                            <p class="small text-danger mb-0"><i class="bi bi-exclamation-triangle"></i> {{ $summary['not_submitted'] }} employee(s) have not submitted.
+                                <a href="{{ route($route, $exportFilters + ['view' => 'not-submitted']) }}">See who</a>.</p>
                         @endif
                     @endif
                 </x-card>
             </div>
-            <div class="col-lg-6">
+            <div class="col-12">
                 <x-card title="Status distribution">
                     @include('partials.bar-chart', ['id' => 'statusChart', 'title' => 'Employees', 'axis' => 'Status',
                         'labels' => array_values(\App\Services\IpcrAnalytics::STATUS_LABELS), 'values' => array_values($counts)])
                 </x-card>
             </div>
+        </div>
 
-            {{-- 3. Ratings --}}
+    @elseif ($view === 'ratings')
+        <div class="row g-4">
             <div class="col-lg-6">
                 <x-card title="Final rating distribution">
                     @if (array_sum($ratings) === 0)
@@ -172,7 +181,7 @@
                     @endif
                 </x-card>
             </div>
-            <div class="col-lg-6">
+            <div class="col-12">
                 <x-card title="Five lowest-rated indicators" flush>
                     @if ($lowest->isEmpty())
                         <div class="empty-state"><i class="bi bi-list-ol"></i>No completed IPCRs yet for {{ $period->name }}.</div>
@@ -196,8 +205,16 @@
                     @endif
                 </x-card>
             </div>
+            <div class="col-12">
+                @include('partials.leaders')
+            </div>
+        </div>
 
-            {{-- 4. Trends --}}
+    @elseif ($view === 'performance')
+        @include('partials.performers', ['showRoute' => $prefix.'.ipcrs.show'])
+
+    @elseif ($view === 'trends')
+        <div class="row g-4">
             <div class="col-lg-6">
                 <x-card title="Average final rating by rating period">
                     @if ($trends->isEmpty())
@@ -219,41 +236,41 @@
                     @endif
                 </x-card>
             </div>
-
-            {{-- 5. Review performance --}}
-            <div class="col-12">
-                <x-card title="Your review step ({{ auth()->user()->role->label() }})">
-                    <div class="row g-3">
-                        <div class="col-6 col-lg-3"><x-stat label="Waiting now" :value="$performance['waiting']"
-                            :hint="$performance['oldest_days'] === null ? 'Nothing waiting' : 'Oldest: '.$performance['oldest_days'].' day(s)'" /></div>
-                        <div class="col-6 col-lg-3"><x-stat label="Average days at your step" :small="$performance['average_days'] === null"
-                            :value="$performance['average_days'] === null ? 'No decisions yet' : number_format($performance['average_days'], 1)" :hint="'Before you approved or returned · '.$period->name" /></div>
-                        <div class="col-6 col-lg-3"><x-stat label="Approved" :value="$performance['approved']" :hint="$period->name" /></div>
-                        <div class="col-6 col-lg-3"><x-stat label="Returned" :value="$performance['returned']" :hint="$period->name" /></div>
-                    </div>
-                    <h3 class="h6 fw-semibold mt-4">Latest return remarks</h3>
-                    @if ($performance['return_remarks']->isEmpty())
-                        <p class="small text-secondary mb-0">You have not returned any IPCRs in {{ $period->name }}.</p>
-                    @else
-                        <ul class="list-group">
-                            @foreach ($performance['return_remarks'] as $remark)
-                                <li class="list-group-item small">
-                                    <span class="text-secondary">{{ \Illuminate\Support\Carbon::parse($remark->created_at)->format('M j, Y') }} · {{ $remark->employee }}:</span>
-                                    {{ $remark->remarks }}
-                                </li>
-                            @endforeach
-                        </ul>
-                    @endif
-                    @if ($performance['waiting'] > 0)
-                        <a href="{{ route($prefix.'.queue') }}" class="btn btn-outline-primary btn-sm mt-3 no-print">Open Review Queue</a>
-                    @endif
-                </x-card>
-            </div>
         </div>
 
-        {{-- 6. Department comparison (Dean/Director) --}}
-        @if ($byDepartment->isNotEmpty())
-            <x-card title="Department comparison · {{ $period->name }}" flush>
+    @elseif ($view === 'review')
+        <x-card title="Your review step ({{ auth()->user()->role->label() }})">
+            <div class="row g-3">
+                <div class="col-6 col-lg-3"><x-stat label="Waiting now" :value="$performance['waiting']"
+                    :hint="$performance['oldest_days'] === null ? 'Nothing waiting' : 'Oldest: '.$performance['oldest_days'].' day(s)'" /></div>
+                <div class="col-6 col-lg-3"><x-stat label="Average days at your step" :small="$performance['average_days'] === null"
+                    :value="$performance['average_days'] === null ? 'No decisions yet' : number_format($performance['average_days'], 1)" :hint="'Before you approved or returned · '.$period->name" /></div>
+                <div class="col-6 col-lg-3"><x-stat label="Approved" :value="$performance['approved']" :hint="$period->name" /></div>
+                <div class="col-6 col-lg-3"><x-stat label="Returned" :value="$performance['returned']" :hint="$period->name" /></div>
+            </div>
+            <h3 class="h6 fw-semibold mt-4">Latest return remarks</h3>
+            @if ($performance['return_remarks']->isEmpty())
+                <p class="small text-secondary mb-0">You have not returned any IPCRs in {{ $period->name }}.</p>
+            @else
+                <ul class="list-group">
+                    @foreach ($performance['return_remarks'] as $remark)
+                        <li class="list-group-item small">
+                            <span class="text-secondary">{{ \Illuminate\Support\Carbon::parse($remark->created_at)->format('M j, Y') }} · {{ $remark->employee }}:</span>
+                            {{ $remark->remarks }}
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+            @if ($performance['waiting'] > 0)
+                <a href="{{ route($prefix.'.queue') }}" class="btn btn-outline-primary btn-sm mt-3 no-print">Open Review Queue</a>
+            @endif
+        </x-card>
+
+    @elseif ($view === 'departments')
+        <x-card title="Department comparison · {{ $period->name }}" flush>
+            @if ($byDepartment->isEmpty())
+                <div class="empty-state"><i class="bi bi-diagram-3"></i>No departments with employees in this view.</div>
+            @else
                 <div class="table-responsive">
                     <table class="table table-eipcr table-hover">
                         <thead>
@@ -268,7 +285,7 @@
                             <tr>
                                 <td>
                                     @if ($row['id'])
-                                        <a href="{{ route($route, array_merge($exportFilters, ['department' => $row['id']])) }}">{{ $row['name'] }}</a>
+                                        <a href="{{ route($route, array_merge($exportFilters, ['department' => $row['id'], 'view' => 'overview'])) }}">{{ $row['name'] }}</a>
                                     @else
                                         {{ $row['name'] }}
                                     @endif
@@ -288,12 +305,11 @@
                     </table>
                 </div>
                 <p class="small text-secondary px-3 py-2 mb-0">Click a department to see its analytics. "Submitted" is waiting at the Department Head.</p>
-            </x-card>
-        @endif
+            @endif
+        </x-card>
 
-        {{-- Employee table --}}
-        @include('partials.leaders')
-    <x-card title="Employees ({{ $table->total() }})" flush id="employees">
+    @elseif ($view === 'employees')
+        <x-card title="Employees ({{ $table->total() }})" flush id="employees">
             @if ($table->isEmpty())
                 <div class="empty-state"><i class="bi bi-people"></i>No employees match these filters.</div>
             @else
@@ -302,7 +318,6 @@
                         <thead>
                         <tr>
                             <th>@include('partials.sort-link', ['key' => 'name', 'label' => 'Employee'])</th>
-                            <th>Type</th>
                             <th>@include('partials.sort-link', ['key' => 'department', 'label' => 'Department'])</th>
                             <th>@include('partials.sort-link', ['key' => 'status', 'label' => 'Status'])</th>
                             <th>Current reviewer</th>
@@ -323,7 +338,6 @@
                                     @endif
                                     @if ($row->employee_id)<div class="small text-secondary">{{ $row->employee_id }}</div>@endif
                                 </td>
-                                <td>{{ $row->employeeTypeLabel() }}</td>
                                 <td>{{ $row->department_name ?? '—' }}</td>
                                 <td><x-status :status="$row->ipcr_status ?? 'not_started'" /></td>
                                 <td>{{ \App\Services\IpcrAnalytics::currentReviewer($row->ipcr_status) }}</td>
@@ -340,19 +354,18 @@
             @endif
         </x-card>
 
-        {{-- Not yet submitted --}}
+    @elseif ($view === 'not-submitted')
         <x-card title="Not yet submitted ({{ $notSubmitted->total() }})" flush id="not-submitted">
             @if ($notSubmitted->isEmpty())
                 <div class="empty-state"><i class="bi bi-check2-all"></i>Every employee in this view has submitted.</div>
             @else
                 <div class="table-responsive">
                     <table class="table table-eipcr">
-                        <thead><tr><th>Employee</th><th>Type</th><th>Department</th><th>Status</th></tr></thead>
+                        <thead><tr><th>Employee</th><th>Department</th><th>Status</th></tr></thead>
                         <tbody>
                         @foreach ($notSubmitted as $row)
                             <tr>
                                 <td>{{ $row->name }}</td>
-                                <td>{{ $row->employeeTypeLabel() }}</td>
                                 <td>{{ $row->department_name ?? '—' }}</td>
                                 <td><x-status :status="$row->ipcr_status ?? 'not_started'" /></td>
                             </tr>

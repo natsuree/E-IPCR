@@ -225,6 +225,61 @@ class IpcrAnalytics
     }
 
     /** Ties use the saved numeric rating and require a recorded HR completion. */
+    /**
+     * Most and less performing employees for the period, in this scope and these filters.
+     * Provisional rule until MMSU confirms ranking eligibility: completed IPCRs with a stored
+     * final rating and a recorded HR final approval, ranked by that rating. Equal ratings share
+     * a rank, and everyone tied at the cut-off rank is included. Nobody appears in both lists.
+     *
+     * @return array{most: Collection, less: Collection, ranked: int}
+     */
+    public function performers(int $limit = 10): array
+    {
+        $rows = $this->completed()
+            ->whereNotNull('ipcrs.final_rating')
+            ->whereExists(fn ($q) => $q->selectRaw('1')->from('ipcr_reviews')
+                ->whereColumn('ipcr_reviews.ipcr_id', 'ipcrs.id')->where('role', 'hr')->where('action', 'completed'))
+            ->leftJoin('departments as perf_departments', 'perf_departments.id', '=', DB::raw('('.self::EFFECTIVE['department'].')'))
+            ->leftJoin('colleges as perf_colleges', 'perf_colleges.id', '=', DB::raw('('.self::EFFECTIVE['college'].')'))
+            ->orderByDesc('ipcrs.final_rating')->orderByRaw(self::EFFECTIVE_NAME)
+            ->selectRaw('ipcrs.id as ipcr_id, ('.self::EFFECTIVE_NAME.') as name, ipcrs.final_rating, ipcrs.adjectival_rating,
+                perf_departments.name as department_name, perf_colleges.name as college_name')
+            ->toBase()->get();
+
+        // Dense rank: equal ratings share a rank.
+        $rank = 0;
+        $previous = null;
+        $ranked = $rows->map(function ($row) use (&$rank, &$previous) {
+            $rating = round((float) $row->final_rating, 2);
+            if ($rating !== $previous) {
+                $rank++;
+                $previous = $rating;
+            }
+            $row->final_rating = $rating;
+            $row->rank = $rank;
+
+            return $row;
+        });
+
+        // Most performing: the top $limit, plus anyone tied with the last one.
+        $most = $ranked->take($limit);
+        if ($most->isNotEmpty()) {
+            $cut = $most->last()->final_rating;
+            $most = $ranked->filter(fn ($r) => $r->final_rating >= $cut)->values();
+        }
+
+        // Less performing: the lowest $limit (lowest first), plus ties, never repeating someone above.
+        $taken = $most->pluck('ipcr_id')->all();
+        $rest = $ranked->reject(fn ($r) => in_array($r->ipcr_id, $taken, true))->reverse()->values();
+        $less = $rest->take($limit);
+        if ($less->isNotEmpty()) {
+            $cut = $less->last()->final_rating;
+            $less = $rest->filter(fn ($r) => $r->final_rating <= $cut)->values();
+        }
+
+        return ['most' => $most, 'less' => $less, 'ranked' => $ranked->count()];
+    }
+
     public function departmentLeaders(): Collection
     {
         $ratings = $this->completed()

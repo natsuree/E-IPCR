@@ -59,4 +59,7 @@
             </div>
         </x-card>
     </form>
+
+    {{-- Outside the decision form: uploading a signature is a separate form. --}}
+    @include('ipcr.partials.signature-upload')
 @endsection

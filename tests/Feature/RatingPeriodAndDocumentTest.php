@@ -65,9 +65,9 @@ class RatingPeriodAndDocumentTest extends TestCase
         $this->artisan('eipcr:remind-deadline')->assertSuccessful();
 
         $sofia = User::where('email', 'sofia.mendoza@mmsu.test')->first(); // not started
-        $luis = User::where('email', 'luis.navarro@mmsu.test')->first();   // draft
+        $nada = User::where('email', 'nada.gonan@mmsu.test')->first();   // draft
         $diana = User::where('email', 'diana.torres@mmsu.test')->first();  // submitted
-        \Illuminate\Support\Facades\Notification::assertSentTo([$sofia, $luis], \App\Notifications\IpcrNotification::class);
+        \Illuminate\Support\Facades\Notification::assertSentTo([$sofia, $nada], \App\Notifications\IpcrNotification::class);
         \Illuminate\Support\Facades\Notification::assertNotSentTo($diana, \App\Notifications\IpcrNotification::class);
     }
 
@@ -93,8 +93,8 @@ class RatingPeriodAndDocumentTest extends TestCase
     public function test_lists_paginate_and_search(): void
     {
         $this->actingAs(User::where('email', 'alex.rivera@mmsu.test')->first())
-            ->get(route('admin.users.index', ['q' => 'Navarro']))
-            ->assertOk()->assertSee('Luis Navarro')->assertDontSee('Sofia Mendoza');
+            ->get(route('admin.users.index', ['q' => 'Gonan']))
+            ->assertOk()->assertSee('Nada Gonan')->assertDontSee('Sofia Mendoza');
 
         $this->actingAs($this->mika())->get(route('hr.records', ['q' => 'Nina']))
             ->assertOk()->assertSee('Nina Aquino')->assertDontSee('Leo Pascual');
